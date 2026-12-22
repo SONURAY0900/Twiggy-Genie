@@ -1,5 +1,6 @@
 """Exercise the real API, Groq and MCP on an isolated, seeded local database."""
 
+import argparse
 import json
 import logging
 import os
@@ -59,6 +60,14 @@ def run_case(client, case):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--rerun",
+        nargs="+",
+        type=int,
+        help="Replace only selected cases in a complete prior run",
+    )
+    selected = parser.parse_args().rerun
     url = make_url(os.environ["DATABASE_URL"])
     if (
         url.host not in {"127.0.0.1", "localhost"}
@@ -68,17 +77,27 @@ def main():
         raise SystemExit("Use a disposable local database and " + MODEL)
     os.environ["JWT_SECRET"] = secrets.token_urlsafe(48)
     logging.disable(logging.INFO)
-    rows = []
+    cases = json.loads((ROOT / "dataset/intents.json").read_text(encoding="utf-8"))
+    rows = {}
+    if selected:
+        rows = {row["id"]: row for row in json.loads(TRACE.read_text())}
+        if (
+            list(rows) != [case["id"] for case in cases]
+            or not set(selected) <= rows.keys()
+        ):
+            raise SystemExit("Need a complete run and valid case numbers")
     with TestClient(app) as client:
-        for case in json.loads((ROOT / "dataset/intents.json").read_text()):
+        for case in cases:
+            if selected and case["id"] not in selected:
+                continue
             for attempt in range(3):
                 row = run_case(client, case)
                 if all(t and t[-1][0] == "done" for t in row["events"]) or attempt == 2:
                     break
                 time.sleep(20)
             row["retries"] = attempt
-            rows.append(row)
-            TRACE.write_text(json.dumps(rows), encoding="utf-8")
+            rows[case["id"]] = row
+            TRACE.write_text(json.dumps(list(rows.values())), encoding="utf-8")
             print(
                 case["id"],
                 row["seconds"],
