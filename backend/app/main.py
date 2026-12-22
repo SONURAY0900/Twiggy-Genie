@@ -1,6 +1,10 @@
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from app.api import auth
 
 
 class Settings(BaseSettings):
@@ -10,6 +14,7 @@ class Settings(BaseSettings):
 
 settings = Settings()
 app = FastAPI(title="Twiggy Genie", version="0.1.0")
+app.include_router(auth.router, prefix="/api")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_url],
@@ -21,3 +26,12 @@ app.add_middleware(
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, exc):
+    # Keep passwords and other request values out of validation responses.
+    return JSONResponse(
+        status_code=422,
+        content={"detail": [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]},
+    )
