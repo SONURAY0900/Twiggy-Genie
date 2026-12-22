@@ -11,6 +11,13 @@ def rpc(client, user, method, params=None):
     return response.json()["result"]
 
 
+def call(client, user, name, error=False, **arguments):
+    result = rpc(client, user, "tools/call", {"name": name, "arguments": arguments})
+    assert result.get("isError", False) == error, result
+    if not error:
+        return result["structuredContent"]
+
+
 def test_transport(client):
     for headers in ({}, {"Authorization": "Bearer invalid"}):
         for method in ["GET", "POST", "DELETE"]:
