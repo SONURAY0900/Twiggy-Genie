@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Phase 4 includes the commerce and authentication APIs, PostgreSQL catalogue and a development connection screen. The ordering UI, MCP server and Genie agent are pending. See [the design](ARCHITECTURE.md).
+Phase 5 includes the authenticated MCP server, commerce APIs, PostgreSQL catalogue and a development connection screen. The ordering UI, deployment and Genie agent are pending. See [the design](ARCHITECTURE.md).
 
 ## Local development on Windows
 
@@ -52,6 +52,34 @@ Use the interactive [FastAPI docs](http://localhost:8000/docs) for request field
 5. POST `/api/orders/preview` returns a five-minute confirmation. Show the preview and wait for consent before sending `{"confirmation_id":"<id>","confirmed":true}` to POST `/api/orders`. Include `accept_over_budget: true` only when explicitly authorized. For SECOND_APPROVAL_REQUIRED, ask again and repeat with `second_approval: true` after the second approval.
 6. GET `/api/orders` lists orders. GET `/api/orders/{order_id}` returns items and history. Reads advance the simulation at 5%, 15%, 65% and 100% of the estimated duration. POST `/api/orders/{order_id}/cancel` works while placed or accepted.
 
+## MCP client setup
+
+Start the backend above with a seeded database and JWT_SECRET. In a separate PowerShell session, create a fresh evaluation account. Keep the returned token private.
+
+```powershell
+$base = "http://127.0.0.1:8000"
+$profile = @{city="Bengaluru"; diet="veg"; allergens=@("peanut"); budget=500}
+$session = Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentType "application/json" -Body ($profile | ConvertTo-Json)
+$session.token | Set-Clipboard
+```
+
+In MCP Inspector select **Streamable HTTP**, enter `http://127.0.0.1:8000/mcp` and paste the token into the bearer token field. For a custom header use `Authorization: Bearer <token>`. Connect and list tools. Every HTTP request needs a token. A Supabase user access token also works after profile setup. For a browser origin beyond the configured frontend, set MCP_ALLOWED_ORIGINS to a comma-separated list of trusted origins and restart FastAPI. For deployment set BACKEND_URL to the HTTPS origin without a trailing slash. Render's RENDER_EXTERNAL_URL is also recognized.
+
+| Tool | Example arguments | Result |
+|---|---|---|
+| search_restaurants | `{"cuisine":"South Indian","max_price":500}` | Matching restaurants in the profile city |
+| get_menu | `{"restaurant_id":"R001"}` | Eligible dishes and ETAs |
+| add_to_cart | `{"dish_id":"D0001","quantity":1}` | Updated cart. Optional action is add, set or remove |
+| view_cart | `{}` | Items, budget warning and total |
+| preview_order | `{}` | Summary and five-minute confirmation ID |
+| place_order | `{"confirmation_id":"<id>","confirmed":true}` | Order ID or request for second approval |
+| track_order | `{"order_id":"<id>"}` | Status, items and history |
+| cancel_order | `{"order_id":"<id>"}` | Updated order if eligible |
+
+External clients must display the preview and obtain consent before calling place_order. The server validates the token, approval flags and preview state. It cannot independently observe the conversation. The same budget and second approval rules as REST apply.
+
+From backend run `.venv\Scripts\python -m scripts.mcp_smoke` against a running local test instance. An optional first argument sets the base URL. This uses the official Python SDK to verify tool discovery, schemas and all eight calls. It creates an evaluation user and places and cancels one simulated order. Use a test database.
+
 ## Checks
 
 Set TEST_DATABASE_URL to a separate migrated, seeded PostgreSQL database in the test process environment to include the commerce tests. Each uses a rolled-back transaction. Supabase Auth responses are mocked. Without that variable the integration tests skip.
@@ -60,4 +88,4 @@ From backend run `.venv\Scripts\python -m pytest -q` and `.venv\Scripts\ruff che
 
 ## AI usage log
 
-Codex assisted with dataset inspection, architecture planning, scaffolding, dependency setup, connectivity tests, database migration, catalogue import, authentication, commerce endpoints and tests. The 40 agent evaluation intents have not been run yet.
+Codex assisted with dataset inspection, architecture planning, scaffolding, dependency setup, connectivity tests, database migration, catalogue import, authentication, commerce endpoints, MCP transport, tools and tests. The 40 agent evaluation intents have not been run yet.
