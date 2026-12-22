@@ -1,6 +1,7 @@
 from math import asin, ceil, cos, radians, sin, sqrt
 
 from app.core.db import query
+from app.guardrails.diet import safe
 
 
 def travel(profile, restaurant):
@@ -11,18 +12,6 @@ def travel(profile, restaurant):
     a = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin(delta / 2) ** 2
     km = 12742 * asin(sqrt(min(1, a)))
     return ceil(km * 60 / 20)
-
-
-def safe(profile, dish):
-    if set(profile["allergens"]).intersection(dish["allergens"]):
-        return False
-    kind = dish["veg_type"]
-    return {
-        "veg": kind == "veg",
-        "jain": kind == "veg" and dish["jain_friendly"],
-        "eggetarian": kind in ("veg", "egg"),
-        "nonveg": True,
-    }[profile["diet"]]
 
 
 def catalogue(db, profile, filters, rid=None):

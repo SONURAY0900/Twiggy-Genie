@@ -11,6 +11,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 from app.core.db import DB, query
+from app.guardrails.diet import normalize_allergens
 
 load_dotenv()
 router = APIRouter(tags=["Accounts"])
@@ -22,7 +23,6 @@ CENTERS = {
     "Pune": (18.5204, 73.8567),
     "Hyderabad": (17.385, 78.4867),
 }
-ALLERGENS = {"dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish"}
 
 
 class Credentials(BaseModel):
@@ -103,13 +103,7 @@ class EvalProfile(BaseModel):
     @field_validator("allergens")
     @classmethod
     def normalize(cls, values):
-        names = {
-            v.lower().replace(" ", "_").replace("-", "_").removesuffix("s")
-            for v in values
-        }
-        if names - ALLERGENS:
-            raise ValueError("Unsupported allergen")
-        return sorted(names)
+        return normalize_allergens(values)
 
 
 class Profile(EvalProfile):
