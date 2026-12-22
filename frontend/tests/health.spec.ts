@@ -142,3 +142,47 @@ test("checkout requires both approvals over ₹2000", async ({ page }) => {
   await expect(page.getByText("Order placed", { exact: true })).toBeVisible();
   expect(approvals).toEqual([false, true]);
 });
+test("live tracking and cancellation", async ({ page }) => {
+  const order = {
+    order_id: "sample",
+    placed_at: new Date().toISOString(),
+    total: 343,
+    status: "PLACED",
+  };
+  await page.route("**/api/eval/token", (r) =>
+    r.fulfill({ json: { token: "demo" } }),
+  );
+  await page.route("**/api/orders?*", (r) => r.fulfill({ json: [order] }));
+  await page.route("**/api/orders/sample", (r) => r.fulfill({ json: order }));
+  await page.route("**/api/orders/sample/stream", (r) =>
+    r.fulfill({
+      contentType: "text/event-stream",
+      body:
+        "event: order\ndata: " +
+        JSON.stringify({ ...order, status: "ACCEPTED" }) +
+        "\n\n",
+    }),
+  );
+  await page.route("**/api/orders/sample/cancel", (r) =>
+    r.fulfill({ json: { ...order, status: "CANCELLED" } }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "Orders", exact: true }).click();
+  await page.getByText("Placed", { exact: true }).click();
+  await expect(page.getByRole("status")).toHaveText("Accepted");
+  await page.getByRole("button", { name: "Cancel order" }).click();
+  await page.getByRole("button", { name: "Yes, cancel" }).click();
+  await expect(page.getByRole("status")).toHaveText("Cancelled");
+});
+test("responsive home", async ({ page }) => {
+  await page.goto("/");
+  await page.getByText("Something spicy").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1440, 920, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.screenshot({ path: "test-results/home-" + width + ".jpg" });
+    expect(
+      await page.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+});

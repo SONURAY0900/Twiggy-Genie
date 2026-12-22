@@ -15,6 +15,10 @@ import {
   X,
 } from "lucide-react";
 import { Genie } from "../Brand";
+import { lazy, Suspense } from "react";
+const ChatStatus = lazy(() =>
+  import("../tracking/Orders").then((m) => ({ default: m.ChatStatus })),
+);
 import { useAccount, diets } from "@/services/api";
 import { send, startOver, useSession } from "@/stores/session";
 import type { Preview } from "@/types/commerce";
@@ -85,7 +89,7 @@ const labels: Record<string, string> = {
   cancel_order: "Cancelling order",
 };
 export function Chat({ preferences }: { preferences: () => void }) {
-  const { turns, busy } = useSession(),
+  const { turns, busy, latest } = useSession(),
     { profile } = useAccount();
   const [value, type] = useState("");
   const top = useRef<HTMLDivElement>(null),
@@ -114,6 +118,11 @@ export function Chat({ preferences }: { preferences: () => void }) {
               New chat
             </button>
           </div>
+          {latest && (
+            <Suspense fallback={null}>
+              <ChatStatus key={latest.order_id} order={latest} />
+            </Suspense>
+          )}
           <div ref={top} className="thread" role="log">
             {turns.map((t, i) => (
               <div className={"message " + t.role} key={i}>

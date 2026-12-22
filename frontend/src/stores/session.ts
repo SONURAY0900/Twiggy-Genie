@@ -46,7 +46,7 @@ export function startOver() {
   sessionStorage.removeItem("conversation");
   set({ conversation: undefined, turns: [], error: "" });
 }
-async function readEvents(
+export async function readEvents(
   stream: ReadableStream<Uint8Array>,
   handle: (event: string, data: string) => void,
 ) {

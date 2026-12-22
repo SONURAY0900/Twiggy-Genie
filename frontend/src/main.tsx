@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import {
   MapPin,
   ChevronDown,
@@ -7,9 +7,15 @@ import {
   Sparkles,
   Compass,
   ShoppingBag,
+  ReceiptText,
 } from "lucide-react";
 import { Cuisines, Explore } from "./components/restaurant/Explore";
-import { Account } from "./components/Account";
+const Account = lazy(() =>
+  import("./components/Account").then((m) => ({ default: m.Account })),
+);
+const Orders = lazy(() =>
+  import("./components/tracking/Orders").then((m) => ({ default: m.Orders })),
+);
 import { Brand } from "./components/Brand";
 import { Basket } from "./components/cart/Basket";
 import { Chat } from "./components/chat/Chat";
@@ -33,7 +39,7 @@ function App() {
   const count = cart?.items.reduce((n, item) => n + item.quantity, 0) || 0;
   const preferences = () => open("profile");
   return (
-    <>
+    <Suspense fallback={<p className="p-8">Loading Twiggy Genie…</p>}>
       <header>
         <div className="shell row top">
           <Brand />
@@ -44,7 +50,7 @@ function App() {
           </button>
           <div className="spacer" />
           <nav className="row">
-            {["Ask Genie", "Explore"].map((name, i) => (
+            {["Ask Genie", "Explore", "Orders"].map((name, i) => (
               <button
                 className="row"
                 key={name}
@@ -54,7 +60,13 @@ function App() {
                   go(name);
                 }}
               >
-                {i === 0 ? <Sparkles size={17} /> : <Compass size={17} />}
+                {i === 0 ? (
+                  <Sparkles size={17} />
+                ) : i === 1 ? (
+                  <Compass size={17} />
+                ) : (
+                  <ReceiptText size={17} />
+                )}
                 {name}
               </button>
             ))}
@@ -80,6 +92,7 @@ function App() {
         </div>
       </header>
       <main className="shell">
+        {ready && page === "Orders" && <Orders />}
         {error && (
           <p className="error" role="alert">
             {error}
@@ -115,7 +128,7 @@ function App() {
       {(panel === "profile" || panel === "login" || setup) && (
         <Account login={panel === "login"} close={() => open("")} />
       )}
-    </>
+    </Suspense>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
