@@ -23,14 +23,21 @@ def client(monkeypatch):
                 yield conn
 
         app.dependency_overrides[transaction] = test_transaction
+        app.state.test_connection = conn
         try:
             with TestClient(app) as c:
                 yield c
         finally:
             app.dependency_overrides.clear()
+            del app.state.test_connection
             outer.rollback()
     engine().dispose()
     engine.cache_clear()
+
+
+@pytest.fixture
+def connection(client):
+    return app.state.test_connection
 
 
 def account(client, **options):
