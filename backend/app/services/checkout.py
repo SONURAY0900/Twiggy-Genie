@@ -1,3 +1,5 @@
+import json
+
 from fastapi import HTTPException
 
 from app.core.db import query
@@ -7,11 +9,18 @@ from app.services.cart import locked_cart, snapshot
 def preview(db, uid):
     profile, cart = locked_cart(db, uid)
     view = snapshot(db, profile, cart, checkout=True)
+    # Profile and cart are already locked. Only the latest preview may be used.
+    query(
+        db,
+        """UPDATE twiggy.order_confirmations SET expires_at=clock_timestamp()
+        WHERE cart_id=:cart AND used_at IS NULL AND expires_at>clock_timestamp()""",
+        cart=cart["id"],
+    )
     confirmation = query(
         db,
         """INSERT INTO twiggy.order_confirmations
-        (user_id,cart_id,cart_version,profile_version,total_paise,address,expires_at)
-        VALUES (:uid,:cid,:cv,:pv,:total,:address,clock_timestamp()+interval '5 minutes')
+        (user_id,cart_id,cart_version,profile_version,total_paise,address,expires_at,preview_snapshot)
+        VALUES (:uid,:cid,:cv,:pv,:total,:address,clock_timestamp()+interval '5 minutes',CAST(:snapshot AS json))
         RETURNING id AS confirmation_id,expires_at""",
         uid=uid,
         cid=cart["id"],
@@ -19,6 +28,7 @@ def preview(db, uid):
         pv=profile["version"],
         total=view["total_paise"],
         address=profile["address"],
+        snapshot=json.dumps(view),
     ).one()
     return {
         **view,
@@ -48,6 +58,7 @@ def place(db, uid, request):
     total = view["total_paise"]
     if (
         total != confirmation["total_paise"]
+        or view != confirmation["preview_snapshot"]
         or profile["address"] != confirmation["address"]
     ):
         raise HTTPException(409, "Order changed. Preview again.")
