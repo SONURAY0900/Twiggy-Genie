@@ -1,4 +1,5 @@
 from .add_to_cart import add_to_cart
+from .cancel_order import cancel_order
 from .get_menu import get_menu
 from .place_order import place_order
 from .preview_order import preview_order
@@ -12,6 +13,7 @@ tools = [
     place_order,
     preview_order,
     search_restaurants,
-    view_cart,
     track_order,
+    view_cart,
+    cancel_order,
 ]
