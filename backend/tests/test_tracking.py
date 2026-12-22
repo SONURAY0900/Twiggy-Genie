@@ -13,11 +13,14 @@ def order(client, a):
 def test_ownership_and_cancel(client):
     a, b = account(client), account(client)
     path = order(client, a)
+    assert client.get(path + "/stream", headers=b).status_code == 404
     assert client.get(path, headers=b).status_code == 404
     assert client.post(path + "/cancel", headers=b).status_code == 404
     assert client.get("/api/orders", headers=b).json() == []
     assert client.post(path + "/cancel", headers=a).json()["status"] == "CANCELLED"
     assert client.get(path, headers=a).json()["status"] == "CANCELLED"
+    stream = client.get(path + "/stream", headers=a)
+    assert "event: order" in stream.text and "CANCELLED" in stream.text
     assert client.get("/api/orders", headers=a).json()[0]["status"] == "CANCELLED"
 
 
