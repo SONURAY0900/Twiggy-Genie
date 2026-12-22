@@ -26,6 +26,18 @@ def test_longest_catalogue_name():
     )
 
 
+def test_regional_prefix_does_not_drop_requested_protein():
+    request = enforce_text(
+        Intent(action="order", dish="biryani", quantity=2), "chicken biryani for two"
+    )
+    assert request.dish == "Chicken Biryani"
+    assert request.quantity == 2
+    assert (
+        enforce_text(Intent(action="order"), "Hyderabadi Chicken Biryani").dish
+        == "Hyderabadi Chicken Biryani"
+    )
+
+
 def test_limits():
     intent = enforce_text(
         Intent(action="order", max_total=800), "under ₹300 in 30 minutes no peanuts"

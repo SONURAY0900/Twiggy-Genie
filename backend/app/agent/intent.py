@@ -78,8 +78,11 @@ def explicit_reply(message):
 
 @cache
 def dish_names():
+    names = {row[1].split(" (")[0] for row in reference()[1].values()}
+    # Preserve multi-word requests even when a menu adds a regional prefix.
+    suffixes = {" ".join(n.split()[-2:]) for n in names if len(n.split()) > 2}
     return sorted(
-        {row[1].split(" (")[0] for row in reference()[1].values()},
+        names | suffixes,
         key=len,
         reverse=True,
     )
