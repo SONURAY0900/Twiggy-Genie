@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme inline {
+  --color-background: white;
+  --color-foreground: var(--color-stone-900);
+  --color-primary: var(--color-orange-700);
+  --color-primary-foreground: white;
+  --color-secondary: var(--color-stone-100);
+  --color-secondary-foreground: var(--color-stone-900);
+  --color-accent: var(--color-orange-100);
+  --color-accent-foreground: var(--color-orange-950);
+  --color-muted: var(--color-stone-100);
+  --color-muted-foreground: var(--color-stone-600);
+  --color-border: var(--color-stone-200);
+  --color-input: var(--color-stone-300);
+  --color-ring: var(--color-orange-600);
+  --color-destructive: var(--color-red-700);
+}
