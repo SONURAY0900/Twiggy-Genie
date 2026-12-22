@@ -161,6 +161,19 @@ To reproduce, set `DATABASE_URL` in the backend shell to a disposable seeded loc
 
 Use `scripts.evaluate --rerun 8 15 22 29 36` after a complete run to replace those cases, then run the scorer again.
 
+## Supabase and Render verification
+
+The hosted Supabase project has 120 restaurants and 3,000 dishes. The public key and email provider settings matched the frontend. Anonymous profile access and an invalid password were rejected. A confirmed account is still needed for the positive password test.
+
+From backend, set `TEST_AUTH_EMAIL` and `TEST_AUTH_PASSWORD` in the ignored .env for a dedicated confirmed account and run `.venv\Scripts\python -m scripts.check_auth`. This checks password login, Supabase identity and authorized order history, then signs out the test session. Keep both values local.
+
+The [Render Blueprint](render.yaml) passed schema validation. Public deployment is pending.
+
+1. Connect the repository on Render and select the main branch. The Python service builds from the repository root so the agent can read the dataset. The static site builds from frontend.
+2. Configure the API's SSL-enabled database URI, Groq key and Supabase URL and publishable key. Render generates an independent JWT secret. Only pass the public Supabase settings and API origin into Vite. Never upload the entire .env.
+3. Compare the assigned HTTPS origins to `FRONTEND_URL` and `VITE_API_URL`. If a service name changed, update the origins and rebuild. Set the Supabase Auth site URL and allowed email redirects to the actual frontend origin.
+4. Open a fresh browser session. Check /health, guest checkout, account sign-in, streamed order changes and /mcp with a bearer token. Free web services can take time to wake up. Check [Render limits](https://render.com/docs/free) before relying on the public link.
+
 ## AI usage log
 
 Codex helped implement the React interface, browser tests and tracking stream. The cuisine images are AI-generated illustrations of food categories.
