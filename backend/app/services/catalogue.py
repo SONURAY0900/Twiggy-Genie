@@ -1,6 +1,7 @@
 from math import asin, ceil, cos, radians, sin, sqrt
 
 from app.core.db import query
+from app.guardrails.catalogue import known_dish, known_restaurant
 from app.guardrails.diet import safe
 
 
@@ -31,6 +32,14 @@ def catalogue(db, profile, filters, rid=None):
     )
     results = {}
     for row in rows:
+        if not known_restaurant(
+            row["rid"],
+            row["restaurant"],
+            row["city"],
+            row["cuisine"],
+            row["open_hours"],
+        ) or not known_dish(row):
+            continue
         if not safe(profile, row):
             continue
         if filters.veg is not None and (row["veg_type"] == "veg") != filters.veg:

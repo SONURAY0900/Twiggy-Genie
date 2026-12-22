@@ -3,6 +3,7 @@ from datetime import timedelta
 from fastapi import HTTPException
 
 from app.core.db import query
+from app.guardrails.catalogue import display_name
 
 # Simulated milestones as fractions of the original delivery estimate.
 STAGES = (
@@ -89,11 +90,14 @@ def read_orders(db, uid, oid=None, cancel=False, limit=20, offset=0):
     return {
         **results[0],
         "address": rows[0]["address"],
-        "items": query(
-            db,
-            "SELECT dish_id,name,quantity,unit_price_paise FROM twiggy.order_items WHERE order_id=:oid ORDER BY dish_id",
-            oid=oid,
-        ).all(),
+        "items": [
+            {**line, "name": display_name(line["dish_id"], line["name"])}
+            for line in query(
+                db,
+                "SELECT dish_id,name,quantity,unit_price_paise FROM twiggy.order_items WHERE order_id=:oid ORDER BY dish_id",
+                oid=oid,
+            ).all()
+        ],
         "history": query(
             db,
             "SELECT status,occurred_at FROM twiggy.order_status_history WHERE order_id=:oid ORDER BY occurred_at",

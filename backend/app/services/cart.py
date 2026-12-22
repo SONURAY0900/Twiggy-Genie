@@ -2,6 +2,8 @@ from fastapi import HTTPException
 
 from app.api.auth import profile_for
 from app.core.db import query
+from app.guardrails.catalogue import display_name, known_dish, known_restaurant
+from app.guardrails.diet import GROUPS
 from app.services.catalogue import safe, travel
 
 
@@ -20,6 +22,14 @@ def locked_cart(db, uid):
 
 
 def check_dish(profile, item):
+    if not known_dish(item) or not known_restaurant(
+        item["restaurant_id"],
+        item["restaurant"],
+        item["city"],
+        item["cuisine"],
+        item["open_hours"],
+    ):
+        raise HTTPException(409, "Catalogue details changed. Choose another item.")
     if not item["is_open"] or item["city"] != profile["city"]:
         raise HTTPException(409, "Restaurant closed or outside your city")
     if not safe(profile, item):
@@ -29,7 +39,7 @@ def check_dish(profile, item):
 def snapshot(db, profile, cart, checkout=False):
     rows = query(
         db,
-        """SELECT d.*,i.quantity,r.city,r.lat,r.lng,r.is_open
+        """SELECT d.*,i.quantity,r.city,r.lat,r.lng,r.is_open,r.name AS restaurant,r.cuisine,r.open_hours
         FROM twiggy.cart_items i JOIN twiggy.dishes d ON i.dish_id=d.id
         JOIN twiggy.restaurants r ON d.restaurant_id=r.id WHERE i.cart_id=:cart
         ORDER BY d.id FOR SHARE OF r,d""",
@@ -44,11 +54,13 @@ def snapshot(db, profile, cart, checkout=False):
         items.append(
             {
                 "dish_id": row["id"],
-                "name": row["name"],
+                "name": display_name(row["id"], row["name"]),
                 "quantity": row["quantity"],
                 "price_paise": row["price_paise"],
                 "price": row["price_paise"] / 100,
-                "allergens": row["allergens"],
+                "allergens": [
+                    a if a in GROUPS else "unknown" for a in row["allergens"]
+                ],
                 "veg_type": row["veg_type"],
             }
         )
@@ -85,7 +97,7 @@ def edit(db, uid, dish_id, amount, increment=False):
     if amount:
         item = query(
             db,
-            """SELECT d.*,r.is_open,r.city FROM twiggy.dishes d
+            """SELECT d.*,r.is_open,r.city,r.name AS restaurant,r.cuisine,r.open_hours FROM twiggy.dishes d
             JOIN twiggy.restaurants r ON r.id=d.restaurant_id WHERE d.id=:dish FOR SHARE""",
             dish=dish_id,
         ).first()

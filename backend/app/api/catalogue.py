@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from app.api.auth import User, profile_for
 from app.core.db import DB, query
+from app.guardrails.catalogue import known_restaurant
 from app.services.catalogue import catalogue
 
 router = APIRouter(tags=["Catalogue"])
@@ -38,11 +39,17 @@ def menu(restaurant_id: str, uid: User, db: DB, filters: Annotated[Filters, Quer
     profile = profile_for(db, uid)
     restaurant = query(
         db,
-        "SELECT id,name,is_open FROM twiggy.restaurants WHERE id=:rid AND city=:city",
+        "SELECT id,name,is_open,city,cuisine,open_hours FROM twiggy.restaurants WHERE id=:rid AND city=:city",
         rid=restaurant_id,
         city=profile["city"],
     ).first()
-    if not restaurant:
+    if not restaurant or not known_restaurant(
+        restaurant_id,
+        restaurant["name"],
+        restaurant["city"],
+        restaurant["cuisine"],
+        restaurant["open_hours"],
+    ):
         raise HTTPException(404, "Restaurant unavailable in your city")
     result = catalogue(db, profile, filters, restaurant_id)
     return result[0] if result else {**restaurant, "dishes": []}
