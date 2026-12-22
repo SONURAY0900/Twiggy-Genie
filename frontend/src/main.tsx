@@ -1,53 +1,59 @@
 import { createRoot } from "react-dom/client";
-import { useEffect, useState } from "react";
-import { Soup, RefreshCw } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useState } from "react";
+import { MapPin, ChevronDown, UserRound } from "lucide-react";
+import { Account } from "./components/Account";
+import { Brand } from "./components/Brand";
+import { restore, useAccount } from "./services/api";
+import "@fontsource-variable/dm-sans";
+import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./index.css";
-
+void restore();
 function App() {
-  const [status, setStatus] = useState("Checking API");
-  async function check() {
-    setStatus("Checking API");
-    try {
-      const api = import.meta.env.VITE_API_URL || "http://localhost:8000";
-      const response = await fetch(api + "/health", {
-        signal: AbortSignal.timeout(5000),
-      });
-      if (!response.ok || (await response.json()).status !== "ok")
-        throw Error();
-      setStatus("API connected");
-    } catch {
-      setStatus("API unavailable");
-    }
-  }
-  useEffect(() => {
-    void check();
-  }, []);
+  const { ready, profile, email, setup, error } = useAccount();
+  const [panel, open] = useState("");
+  const preferences = () => open("profile");
   return (
-    <main className="grid min-h-screen place-items-center bg-orange-50 text-stone-900">
-      <section className="p-8">
-        <Soup className="mb-5 size-14 text-orange-700" />
-        <h1 className="text-4xl font-bold tracking-tight">Twiggy Genie</h1>
-        <p className="mt-2 text-stone-600">Development environment</p>
-        <div className="mt-6 flex items-center gap-3 border-t border-orange-200 pt-5">
-          <span
-            className={cn(
-              "size-2.5 rounded-full",
-              status === "API connected" ? "bg-emerald-700" : "bg-orange-500",
-            )}
-          />
-          <span role="status">{status}</span>
+    <>
+      <header>
+        <div className="shell row top">
+          <Brand />
+          <button className="location row" onClick={preferences}>
+            <MapPin size={17} />
+            {profile.city}
+            <ChevronDown size={15} />
+          </button>
+          <div className="spacer" />
           <button
-            aria-label="Check connection"
-            className="ml-auto cursor-pointer rounded-full bg-white p-3 shadow-sm"
-            onClick={check}
+            className="pill row signin"
+            aria-label={email ? "Account" : "Sign in"}
+            onClick={() => open(email ? "profile" : "login")}
           >
-            <RefreshCw size={16} />
+            <UserRound size={17} />
+            {email ? "Account" : "Sign in"}
           </button>
         </div>
-      </section>
-    </main>
+      </header>
+      <main className="shell">
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {ready && (
+          <section className="welcome">
+            <h1>
+              What are you <em>craving?</em>
+            </h1>
+            <button className="cta" onClick={preferences}>
+              Set meal preferences
+            </button>
+          </section>
+        )}
+      </main>
+      {(panel || setup) && (
+        <Account login={panel === "login"} close={() => open("")} />
+      )}
+    </>
   );
 }
-
 createRoot(document.getElementById("root")!).render(<App />);
