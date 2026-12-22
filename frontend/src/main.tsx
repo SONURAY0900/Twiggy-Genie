@@ -100,7 +100,7 @@ function App() {
         )}
         {ready && page === "Ask Genie" && (
           <>
-            <Chat preferences={preferences} />
+            <Chat preferences={preferences} openCart={() => open("cart")} />
             {!turns.length && (
               <Cuisines
                 choose={(name) => {

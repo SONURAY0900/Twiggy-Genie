@@ -114,6 +114,18 @@
   height: calc(100dvh - 100px);
   padding: 20px 0 6px;
 }
+.chatBag {
+  flex: none;
+  margin: 0 0 8px;
+  padding: 11px 16px;
+  border-radius: 16px;
+  background: #ffebdd;
+  color: #81310d;
+  font-size: 14px;
+}
+.chatBag:hover {
+  background: #ffdfc9;
+}
 .thread {
   flex: 1;
   overflow: auto;

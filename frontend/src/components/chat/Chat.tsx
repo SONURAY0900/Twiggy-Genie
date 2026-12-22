@@ -8,6 +8,7 @@ import {
   Leaf,
   LoaderCircle,
   Plus,
+  ShoppingBag,
   SlidersHorizontal,
   Sparkles,
   Utensils,
@@ -47,6 +48,7 @@ export function Summary({ data }: { data: Preview }) {
         <strong>₹{data.total}</strong>
       </div>
       <div className="muted">Deliver to {data.address}</div>
+      <small className="muted">Simulated order · No payment or delivery</small>
       {data.over_budget && (
         <span className="error">This exceeds your default budget.</span>
       )}
@@ -88,8 +90,14 @@ const labels: Record<string, string> = {
   track_order: "Tracking order",
   cancel_order: "Cancelling order",
 };
-export function Chat({ preferences }: { preferences: () => void }) {
-  const { turns, busy, latest } = useSession(),
+export function Chat({
+  preferences,
+  openCart,
+}: {
+  preferences: () => void;
+  openCart: () => void;
+}) {
+  const { turns, busy, latest, cart } = useSession(),
     { profile } = useAccount();
   const [value, type] = useState("");
   const top = useRef<HTMLDivElement>(null),
@@ -223,6 +231,17 @@ export function Chat({ preferences }: { preferences: () => void }) {
             Tell me what you’re in the mood for. I’ll find it nearby.
           </p>
         </>
+      )}
+      {active && cart && cart.items.length > 0 && (
+        <button className="row chatBag" onClick={openCart} aria-live="polite">
+          <ShoppingBag size={17} />
+          <span className="flex-1 truncate text-left">
+            {cart.items
+              .map((item) => item.quantity + " × " + item.name)
+              .join(" · ")}
+          </span>
+          <strong>View cart · ₹{cart.total}</strong>
+        </button>
       )}
       <div className="composer">
         <textarea

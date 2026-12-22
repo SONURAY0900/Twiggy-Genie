@@ -22,8 +22,11 @@ test("real guest order through Groq, MCP, tracking and cancellation", async ({
     timeout: 60000,
   });
   await expect(page.getByText(/Mysore Masala Dosa/).first()).toBeVisible();
+  const basket = page.getByRole("button", { name: /View cart · ₹/ });
+  await expect(basket).toContainText("Mysore Masala Dosa");
   await page.getByText("Yes, confirm").click();
   await expect(page.getByText(/placed for/)).toBeVisible({ timeout: 15000 });
+  await expect(basket).toHaveCount(0);
   await page.getByRole("button", { name: "Orders", exact: true }).click();
   await page.getByText("Placed", { exact: true }).first().click();
   await page.getByRole("button", { name: "Cancel order" }).click();
