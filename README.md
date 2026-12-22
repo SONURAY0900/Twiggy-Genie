@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Phase 6 includes safety checks shared by the authenticated MCP server and commerce APIs, a PostgreSQL catalogue and a development connection screen. The ordering UI, deployment and Genie agent are pending. See [the design](ARCHITECTURE.md).
+Phase 7 includes the LangGraph and Groq chat API, authenticated MCP server, commerce APIs, PostgreSQL catalogue and a development connection screen. The ordering UI and public deployment are pending. See [the design](ARCHITECTURE.md).
 
 ## Local development on Windows
 
@@ -87,14 +87,31 @@ From backend run `.venv\Scripts\python -m scripts.mcp_smoke` against a running l
 - Pass an explicit whole-cart ceiling in rupees as `max_total` on add_to_cart or REST cart additions and quantity updates. For example, `{"dish_id":"D0001","max_total":350}` allows one ₹343 portion. A second portion fails even if the default budget is higher. The ceiling can only decrease until checkout or an empty cart. The separate max_price search filter limits individual dishes. Clients must supply the ceiling when the customer specifies one.
 - Only the latest preview is valid. Checkout checks the saved snapshot, including prices, quantities, allergens and ETA, along with the profile version and delivery address. Changing the cart or profile requires another preview. Concurrent checkouts serialize on the profile and cart locks.
 
+## Genie chat API
+
+Set GROQ_API_KEY and GROQ_MODEL in backend/.env. The tested model is openai/gpt-oss-120b. Start FastAPI and get a bearer token as described above. From PowerShell, use the same $session and $base variables to try a synthetic request.
+
+```powershell
+$body = @{message="Order something spicy under 300 in 30 minutes, no peanuts"} | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri "$base/api/chat" -Headers @{Authorization="Bearer $($session.token)"} -ContentType "application/json" -Body $body
+```
+
+POST `/api/chat` returns server-sent events. In a browser use fetch with a bearer header and consume the response stream. Save the conversation_id from the first conversation event. Include it in the next JSON body, for example `{"conversation_id":"<uuid>","message":"make it two"}`. GET `/api/chat/{conversation_id}` returns the last 100 user and assistant messages in chronological order.
+
+- tool_started and tool_completed report real MCP calls. cart_updated, suggestions, preview and order carry structured display data.
+- message_delta carries the user-facing reply. Append its text. done reports tool_calls and Groq usage when available. An error event ends a failed turn. Refresh cart and order state before retrying.
+- Groq receives the current message and any unresolved clarification, then emits a typed request. LangGraph selects allowed MCP operations. The SDK uses the same authenticated /mcp endpoint via in-process HTTP. Replies use verified tool data. Tool events stream during work, while final text is composed by the application rather than streamed token by token from Groq.
+- PostgreSQL stores minimal turn state as private system records. A three-minute lease prevents overlapping turns in one conversation. Send only one turn at a time. After a preview, a standalone yes authorizes that preview. Totals above ₹2,000 need a second yes. A no abandons approval while keeping the cart. Cancellation requires separate consent.
+- For a live walkthrough try ordering a Mysore Masala Dosa, changing the quantity, asking for a milder replacement and confirming the new preview. Tracking and cancellation use the last placed order in that conversation unless an order ID is supplied.
+
 ## Checks
 
 Set TEST_DATABASE_URL to a separate migrated, seeded PostgreSQL database in the test process environment to include the commerce tests. Each uses a rolled-back transaction. Supabase Auth responses are mocked. Without that variable the integration tests skip.
 
-For the concurrency test only, set RACE_TEST_DATABASE_URL to a disposable seeded PostgreSQL instance on localhost. It commits one test user and simulated order so independent connections can compete for the same confirmation. With both variables set, the Phase 6 suite passed all 41 tests. The official Python MCP client also completed all eight tools locally.
+For the concurrency test only, set RACE_TEST_DATABASE_URL to a disposable seeded PostgreSQL instance on localhost. It commits one test user and simulated order so independent connections can compete for the same confirmation. With both variables set, the Phase 7 suite passed all 49 tests. Automated chat tests use scripted model outputs. Separate live Groq checks exercised clarification, budget constraints, quantity changes, substitutions, confirmation, tracking and cancellation with a local test database. The official Python MCP client also completed all eight tools locally.
 
 From backend run `.venv\Scripts\python -m pytest -q` and `.venv\Scripts\ruff check app tests`. From frontend run `npm.cmd run lint`, `npm.cmd run build` and `npm.cmd test`. Playwright uses installed Edge on Windows and Playwright Chromium elsewhere. The browser test starts both servers if needed.
 
 ## AI usage log
 
-Codex assisted with dataset inspection, architecture planning, scaffolding, dependency setup, connectivity tests, database migration, catalogue import, authentication, commerce endpoints, MCP transport, tools, safety checks and tests. The 40 agent evaluation intents have not been run yet.
+Codex assisted with dataset inspection, architecture planning, scaffolding, dependency setup, connectivity tests, database migration, catalogue import, authentication, commerce endpoints, MCP transport, tools, safety checks, the LangGraph agent and tests. Live Groq testing revealed that a shortened dish query could lose the requested variant. The agent now preserves the longest literal catalogue dish name. The 40 agent evaluation intents have not been run yet.

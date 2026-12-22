@@ -1,6 +1,6 @@
 # Twiggy Genie system design
 
-Proposed design for Round 2. Implementation and deployment are pending.
+Phase 7 implements the backend, MCP server and chat agent. The React ordering interface, automatic tracking pushes and public deployment remain planned.
 
 ## System boundaries
 
@@ -19,7 +19,7 @@ flowchart TD
   MCP --> Core[Commerce services]
   REST[Authenticated REST routes] --> Core
   Core <-->|SQLAlchemy| DB[(Supabase PostgreSQL)]
-  Graph <-->|User-scoped checkpoints| DB
+  API <-->|User-scoped conversation state| DB
   DB --> Sim[Order status simulator]
   Sim -->|Status events| API
   API -->|SSE text, tools, cart and tracking| UI
@@ -97,10 +97,15 @@ erDiagram
   ORDERS ||--|{ ORDER_STATUS_HISTORY : records
   USERS ||--o{ CONVERSATIONS : owns
   CONVERSATIONS ||--o{ MESSAGES : contains
-  CONVERSATIONS ||--o{ CHECKPOINTS : resumes
 ```
 
 Use integer paise for money and UTC timestamps. Preserve order item names, prices, quantities and delivery address snapshots. Index dishes by restaurant and orders by owner and placement time. Enforce one active cart per user.
+
+## Agent execution and persistence
+
+Each POST /api/chat starts a LangGraph turn. A short transaction checks conversation ownership and reserves the turn. The stream opens after commit, so Groq and MCP calls do not hold a conversation database lock. A separate transaction saves the response and next state. PostgreSQL messages with role system store private checkpoints. The history API returns only user and assistant text. Interrupted turns can leave a busy marker for up to three minutes. Check order status before retrying a disconnected checkout.
+
+Groq calls a typed intent parser through LangChain. The graph handles direct yes or no replies before inference and chooses tools through an authenticated Python MCP client. The client uses HTTPX ASGI transport within FastAPI. Cart substitutions execute in one database transaction. The graph uses the current cart to resolve quantity changes and refuses ambiguous edits. User-facing order summaries come from structured MCP responses.
 
 ## Trade-offs and verification
 
