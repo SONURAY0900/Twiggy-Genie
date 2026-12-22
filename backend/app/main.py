@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.api import auth
+from app.api import auth, catalogue
 
 
 class Settings(BaseSettings):
@@ -14,6 +14,7 @@ class Settings(BaseSettings):
 
 settings = Settings()
 app = FastAPI(title="Twiggy Genie", version="0.1.0")
+app.include_router(catalogue.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.add_middleware(
     CORSMiddleware,
