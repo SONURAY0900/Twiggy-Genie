@@ -145,5 +145,6 @@ export async function restore() {
 export async function signOut() {
   if (useAccount.getState().email) await auth?.signOut({ scope: "local" });
   sessionStorage.removeItem("guest");
+  sessionStorage.removeItem("conversation");
   location.assign("/");
 }

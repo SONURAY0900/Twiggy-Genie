@@ -3,11 +3,13 @@ import { useState } from "react";
 import { MapPin, ChevronDown, UserRound } from "lucide-react";
 import { Account } from "./components/Account";
 import { Brand } from "./components/Brand";
+import { Chat } from "./components/chat/Chat";
+import { loadChat } from "./stores/session";
 import { restore, useAccount } from "./services/api";
 import "@fontsource-variable/dm-sans";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./index.css";
-void restore();
+void restore().then(loadChat);
 function App() {
   const { ready, profile, email, setup, error } = useAccount();
   const [panel, open] = useState("");
@@ -39,16 +41,7 @@ function App() {
             {error}
           </p>
         )}
-        {ready && (
-          <section className="welcome">
-            <h1>
-              What are you <em>craving?</em>
-            </h1>
-            <button className="cta" onClick={preferences}>
-              Set meal preferences
-            </button>
-          </section>
-        )}
+        {ready && <Chat preferences={preferences} />}
       </main>
       {(panel || setup) && (
         <Account login={panel === "login"} close={() => open("")} />
