@@ -2,12 +2,14 @@
 
 import os
 import re
+from functools import cache
 from typing import Literal
 from uuid import UUID
 
 from langchain_groq import ChatGroq
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.guardrails.catalogue import reference
 from app.guardrails.diet import normalize_allergens
 
 
@@ -74,9 +76,39 @@ def explicit_reply(message):
     return None
 
 
+@cache
+def dish_names():
+    return sorted(
+        {row[1].split(" (")[0] for row in reference()[1].values()},
+        key=len,
+        reverse=True,
+    )
+
+
 def enforce_text(intent, message):
     """A literal price or time ceiling can only tighten model-proposed values."""
     text = message.casefold().replace(",", "")
+    if intent.action in ("order", "search"):
+        # Resolve the longest literal catalogue name before accepting a shortened model query.
+        names = []
+        remaining = text
+        for name in dish_names():
+            pattern = r"\b" + re.escape(name.casefold()) + r"s?\b"
+            if re.search(pattern, remaining):
+                names.append(name)
+                remaining = re.sub(pattern, " ", remaining)
+        if len(names) > 1:
+            return Intent(action="clarify")
+        if names:
+            intent.dish = names[0]
+        if re.search(r"\b(?:vegetarian|veg)\b", text) and not re.search(
+            r"\bnon[ -]?veg", text
+        ):
+            intent.diet = "veg"
+        if re.search(r"\bjain\b", text):
+            intent.diet = "jain"
+        if "spicy" in text and not re.search(r"(less|not|mildly|too) spicy", text):
+            intent.min_spice = max(4, intent.min_spice)
     for match in re.finditer(
         r"(?:under|below|within|at most|up to|budget(?: of)?|in)\s*(?:₹|rs\.?|inr)?\s*(\d+)\b(?!\.\d)\s*(min(?:ute)?s?\b)?",
         text,

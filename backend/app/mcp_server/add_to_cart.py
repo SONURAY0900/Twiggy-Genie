@@ -15,6 +15,7 @@ class Item(BaseModel):
     price_paise: int
     allergens: list[str]
     veg_type: str
+    jain_friendly: bool
 
 
 class Cart(BaseModel):

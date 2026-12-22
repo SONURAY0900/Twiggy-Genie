@@ -62,6 +62,7 @@ def snapshot(db, profile, cart, checkout=False):
                     a if a in GROUPS else "unknown" for a in row["allergens"]
                 ],
                 "veg_type": row["veg_type"],
+                "jain_friendly": row["jain_friendly"],
             }
         )
     total = sum(i["price_paise"] * i["quantity"] for i in items)

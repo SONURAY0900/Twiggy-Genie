@@ -114,9 +114,7 @@ def workflow(tools, emit):
             for item in cart["items"]:
                 if req.action == "swap" and item == target:
                     continue
-                if set(item["allergens"]).intersection(req.exclude) or (
-                    req.diet == "veg" and item["veg_type"] != "veg"
-                ):
+                if not compatible(item, req):
                     return finish(
                         "An existing item conflicts with your restrictions. Which item should I remove?",
                         memo,
@@ -236,6 +234,11 @@ def workflow(tools, emit):
         memo = state["memory"].copy()
         memo["constraints"] = req.model_dump(include={"diet", "exclude", "max_eta"})
         p = await tools.call("preview_order")
+        if any(not compatible(item, req) for item in p["items"]):
+            return finish(
+                "Your cart conflicts with your restrictions. Which item should I remove?",
+                memo,
+            )
         if (req.max_total and p["total"] > req.max_total) or (
             req.max_eta and p["eta_minutes"] > req.max_eta
         ):
