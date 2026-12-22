@@ -269,3 +269,52 @@ select {
     padding-top: 44px;
   }
 }
+nav.row {
+  gap: 6px;
+}
+nav button {
+  font-weight: 600;
+  font-size: 14px;
+  color: #68645f;
+  padding: 11px 16px;
+  border-radius: 28px;
+}
+nav button:hover,
+nav button[aria-current] {
+  color: #ce4113;
+  background: #ffecdf;
+}
+@media (max-width: 960px) {
+  nav button {
+    padding: 10px;
+    gap: 5px;
+  }
+  .top {
+    gap: 10px;
+  }
+  .location {
+    padding-left: 6px;
+  }
+}
+@media (max-width: 840px) {
+  nav.row {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: white;
+    z-index: 24;
+    justify-content: space-evenly;
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+  }
+  nav button {
+    font-size: 13px;
+  }
+  main.shell {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .conversation {
+    height: calc(100dvh - 150px - env(safe-area-inset-bottom));
+  }
+}

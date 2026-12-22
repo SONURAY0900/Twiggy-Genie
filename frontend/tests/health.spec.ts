@@ -54,3 +54,45 @@ test("streamed preview requires approval", async ({ page }) => {
   await expect(page.getByText("Order placed.")).toBeVisible();
   expect(messages[1]).toBe("yes");
 });
+test("browse menus on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/eval/token", (r) =>
+    r.fulfill({ json: { token: "demo" } }),
+  );
+  await page.route("**/api/restaurants?*", (r) =>
+    r.fulfill({
+      json: [
+        {
+          id: "R001",
+          name: "Chaat Hub 1",
+          cuisine: "South Indian",
+          rating: 4.7,
+          min_price: 343,
+          eta_minutes: 35,
+          matches: 1,
+        },
+      ],
+    }),
+  );
+  await page.route("**/api/restaurants/R001/menu?*", (r) =>
+    r.fulfill({
+      json: {
+        dishes: [
+          {
+            id: "D0001",
+            name: "Mysore Masala Dosa",
+            allergens: [],
+            price: 343,
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto("/");
+  await page.getByRole("button", { name: "South Indian" }).click();
+  await expect(page.getByLabel("Cuisine", { exact: true })).toHaveValue(
+    "South Indian",
+  );
+  await page.getByText("Chaat Hub 1").click();
+  await expect(page.getByText("Mysore Masala Dosa")).toBeVisible();
+});
