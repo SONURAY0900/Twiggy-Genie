@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Phase 5 includes the authenticated MCP server, commerce APIs, PostgreSQL catalogue and a development connection screen. The ordering UI, deployment and Genie agent are pending. See [the design](ARCHITECTURE.md).
+Phase 6 includes safety checks shared by the authenticated MCP server and commerce APIs, a PostgreSQL catalogue and a development connection screen. The ordering UI, deployment and Genie agent are pending. See [the design](ARCHITECTURE.md).
 
 ## Local development on Windows
 
@@ -31,7 +31,7 @@ Use the .env.example files in frontend and backend as templates for local .env f
 
 ## Database setup
 
-Select the private `twiggy` schema in Supabase Table Editor. The backend uses a PostgreSQL connection. Browser roles have no direct schema access. The hosted project already contains revision `001_core`. For a new database set DATABASE_URL in backend/.env and run from backend in PowerShell
+Select the private `twiggy` schema in Supabase Table Editor. The backend uses a PostgreSQL connection. Browser roles have no direct schema access. The hosted project contains revision `002_limits`. For a new database set DATABASE_URL in backend/.env and run from backend in PowerShell
 
 ```powershell
 .venv\Scripts\python -m app.database.connection
@@ -80,12 +80,21 @@ External clients must display the preview and obtain consent before calling plac
 
 From backend run `.venv\Scripts\python -m scripts.mcp_smoke` against a running local test instance. An optional first argument sets the base URL. This uses the official Python SDK to verify tool discovery, schemas and all eight calls. It creates an evaluation user and places and cancels one simulated order. Use a test database.
 
+## Safety rules
+
+- Profile allergens use the dataset's seven categories. Recognized aliases include milk, soya, prawns and groundnuts. A general nut exclusion covers both peanuts and tree nuts. Unknown categories fail validation. These checks depend on catalogue declarations and cannot establish real-world food safety.
+- Deploy from the repository root with the dataset directory available alongside backend. The server caches reviewed v1 names, restaurant metadata and dietary fields from the JSON files. It excludes free-text descriptions and blocks changed names, missing allergens or conflicting diet information. Review new data before replacing these files and restart the backend after changes.
+- Pass an explicit whole-cart ceiling in rupees as `max_total` on add_to_cart or REST cart additions and quantity updates. For example, `{"dish_id":"D0001","max_total":350}` allows one ₹343 portion. A second portion fails even if the default budget is higher. The ceiling can only decrease until checkout or an empty cart. The separate max_price search filter limits individual dishes. Clients must supply the ceiling when the customer specifies one.
+- Only the latest preview is valid. Checkout checks the saved snapshot, including prices, quantities, allergens and ETA, along with the profile version and delivery address. Changing the cart or profile requires another preview. Concurrent checkouts serialize on the profile and cart locks.
+
 ## Checks
 
 Set TEST_DATABASE_URL to a separate migrated, seeded PostgreSQL database in the test process environment to include the commerce tests. Each uses a rolled-back transaction. Supabase Auth responses are mocked. Without that variable the integration tests skip.
+
+For the concurrency test only, set RACE_TEST_DATABASE_URL to a disposable seeded PostgreSQL instance on localhost. It commits one test user and simulated order so independent connections can compete for the same confirmation. With both variables set, the Phase 6 suite passed all 41 tests. The official Python MCP client also completed all eight tools locally.
 
 From backend run `.venv\Scripts\python -m pytest -q` and `.venv\Scripts\ruff check app tests`. From frontend run `npm.cmd run lint`, `npm.cmd run build` and `npm.cmd test`. Playwright uses installed Edge on Windows and Playwright Chromium elsewhere. The browser test starts both servers if needed.
 
 ## AI usage log
 
-Codex assisted with dataset inspection, architecture planning, scaffolding, dependency setup, connectivity tests, database migration, catalogue import, authentication, commerce endpoints, MCP transport, tools and tests. The 40 agent evaluation intents have not been run yet.
+Codex assisted with dataset inspection, architecture planning, scaffolding, dependency setup, connectivity tests, database migration, catalogue import, authentication, commerce endpoints, MCP transport, tools, safety checks and tests. The 40 agent evaluation intents have not been run yet.
