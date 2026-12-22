@@ -145,3 +145,15 @@ def edit(db, uid, dish_id, amount, increment=False, max_total=None):
         cid=cid,
     ).one()
     return snapshot(db, profile, updated, checkout=bool(amount))
+
+
+def replace_line(db, uid, old, new, quantity, max_total):
+    """Both edits use the caller's transaction so a failed substitution rolls back."""
+    _, cart = locked_cart(db, uid)
+    if old == new:
+        raise HTTPException(409, "Choose a different replacement")
+    if cart["max_total_paise"] is not None:
+        previous = cart["max_total_paise"] // 100
+        max_total = min(max_total or previous, previous)
+    edit(db, uid, old, 0)
+    return edit(db, uid, new, quantity, increment=True, max_total=max_total)
