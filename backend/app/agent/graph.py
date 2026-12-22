@@ -52,6 +52,7 @@ def workflow(tools, emit):
             return {"route": "approve", "memory": memo, "target": pending}
         earlier = memo.pop("unresolved", "")
         req, usage = await parser.interpret(msg, earlier)
+        emit("model_usage", usage)
         if req.action == "clarify":
             return finish(
                 "What dish or cuisine would you like?", memo | {"unresolved": msg}

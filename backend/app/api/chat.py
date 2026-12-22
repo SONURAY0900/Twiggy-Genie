@@ -46,8 +46,11 @@ def chat(body: Message, request: Request, uid: User, db: DB):
 
     async def stream():
         events = asyncio.Queue()
+        usage = {}
 
         def emit(kind, payload):
+            if kind == "model_usage":
+                usage.update(payload)
             events.put_nowait(
                 {
                     "event": kind,
@@ -70,7 +73,7 @@ def chat(body: Message, request: Request, uid: User, db: DB):
                     {
                         "conversation_id": cid,
                         "tool_calls": tools.calls,
-                        "usage": result.get("usage", {}),
+                        "usage": usage,
                     },
                 )
             except Exception as exc:  # noqa: BLE001 - keep provider errors out of SSE

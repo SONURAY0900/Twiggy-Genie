@@ -23,7 +23,7 @@ def test_stream(client, monkeypatch):
 
     async def fake(message, previous):
         if message == "nice":
-            return intent.Intent(action="clarify"), {}
+            return intent.Intent(action="clarify"), {"total_tokens": 123}
         assert previous == "nice"
         return intent.Intent(action="order", dish="Mysore Masala Dosa", quantity=6), {}
 
@@ -32,6 +32,7 @@ def test_stream(client, monkeypatch):
     first = send(client, user, "nice")
     cid = first[0][1]["conversation_id"]
     assert dict(first)["message_delta"]["text"].count("?") == 1
+    assert dict(first)["done"]["usage"]["total_tokens"] == 123
     preview = send(client, user, "six dosas", cid)
     assert "confirmation_id" not in str(preview)
     assert dict(preview)["preview"]["requires_second_approval"]
