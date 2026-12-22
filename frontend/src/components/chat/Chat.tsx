@@ -220,7 +220,7 @@ export function Chat({ preferences }: { preferences: () => void }) {
             What are you <em>craving?</em>
           </h1>
           <p className="sub">
-            Tell Genie what you’re in the mood for, and I’ll find it nearby.
+            Tell me what you’re in the mood for. I’ll find it nearby.
           </p>
         </>
       )}

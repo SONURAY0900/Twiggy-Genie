@@ -58,6 +58,7 @@ export function Account({
           return;
         }
         sessionStorage.removeItem("guest");
+        sessionStorage.removeItem("conversation");
         location.assign("/");
         return;
       }
