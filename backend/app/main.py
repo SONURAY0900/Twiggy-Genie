@@ -3,8 +3,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from starlette.routing import Route
 
 from app.api import auth, cart, catalogue, orders, tracking
+from app.mcp_server.server import Endpoint, lifespan
 
 
 class Settings(BaseSettings):
@@ -13,7 +15,8 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
-app = FastAPI(title="Twiggy Genie", version="0.1.0")
+app = FastAPI(title="Twiggy Genie", version="0.1.0", lifespan=lifespan)
+app.router.routes.append(Route("/mcp", Endpoint(), methods=["GET", "POST", "DELETE"]))
 app.include_router(tracking.router, prefix="/api")
 app.include_router(orders.router, prefix="/api")
 app.include_router(cart.router, prefix="/api")

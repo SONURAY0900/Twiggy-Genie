@@ -23,9 +23,10 @@ def client(monkeypatch):
                 yield conn
 
         app.dependency_overrides[transaction] = test_transaction
+        monkeypatch.setattr("app.mcp_server.runtime.transaction", test_transaction)
         app.state.test_connection = conn
         try:
-            with TestClient(app) as c:
+            with TestClient(app, base_url="http://localhost:8000") as c:
                 yield c
         finally:
             app.dependency_overrides.clear()
