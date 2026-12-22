@@ -65,6 +65,9 @@ def snapshot(db, profile, cart, checkout=False):
             }
         )
     total = sum(i["price_paise"] * i["quantity"] for i in items)
+    limit = cart["max_total_paise"]
+    if checkout and limit is not None and total > limit:
+        raise HTTPException(409, "Cart exceeds the explicit spending limit")
     if total > 2_147_483_647:
         raise HTTPException(409, "Cart total exceeds supported amount")
     return {
@@ -73,13 +76,14 @@ def snapshot(db, profile, cart, checkout=False):
         "items": items,
         "total_paise": total,
         "total": total / 100,
+        "max_total": limit / 100 if limit is not None else None,
         "over_budget": total > profile["budget_paise"],
         "eta_minutes": max((r["prep_minutes"] for r in rows), default=0)
         + (travel(profile, rows[0]) if rows else 0),
     }
 
 
-def edit(db, uid, dish_id, amount, increment=False):
+def edit(db, uid, dish_id, amount, increment=False, max_total=None):
     profile, cart = locked_cart(db, uid)
     cid = cart["id"]
     existing = query(
@@ -133,8 +137,11 @@ def edit(db, uid, dish_id, amount, increment=False):
     updated = query(
         db,
         """UPDATE twiggy.carts SET version=version+1,
+        max_total_paise=CASE WHEN EXISTS (SELECT 1 FROM twiggy.cart_items WHERE cart_id=:cid)
+        THEN least(max_total_paise,CAST(:limit AS integer)) ELSE NULL END,
         restaurant_id=(SELECT restaurant_id FROM twiggy.cart_items WHERE cart_id=:cid LIMIT 1)
         WHERE id=:cid RETURNING *""",
+        limit=max_total * 100 if max_total is not None else None,
         cid=cid,
     ).one()
     return snapshot(db, profile, updated, checkout=bool(amount))

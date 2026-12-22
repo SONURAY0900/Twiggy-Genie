@@ -9,6 +9,7 @@ router = APIRouter(prefix="/cart", tags=["Cart"])
 
 
 class Quantity(BaseModel):
+    max_total: int | None = Field(default=None, strict=True, gt=0, le=1000000)
     model_config = ConfigDict(extra="forbid")
     quantity: int = Field(ge=1, le=100, strict=True)
 
@@ -25,12 +26,14 @@ def view(uid: User, db: DB):
 
 @router.post("/items")
 def add(body: Add, uid: User, db: DB):
-    return edit(db, uid, body.dish_id, body.quantity, increment=True)
+    return edit(
+        db, uid, body.dish_id, body.quantity, increment=True, max_total=body.max_total
+    )
 
 
 @router.patch("/items/{dish_id}")
 def update(dish_id: str, body: Quantity, uid: User, db: DB):
-    return edit(db, uid, dish_id, body.quantity)
+    return edit(db, uid, dish_id, body.quantity, max_total=body.max_total)
 
 
 @router.delete("/items/{dish_id}")

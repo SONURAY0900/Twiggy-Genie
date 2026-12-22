@@ -18,6 +18,7 @@ class Item(BaseModel):
 
 
 class Cart(BaseModel):
+    max_total: float | None
     restaurant_id: str | None
     version: int
     items: list[Item]
@@ -31,9 +32,13 @@ async def add_to_cart(
     dish_id: str,
     quantity: Annotated[int, Field(strict=True, ge=1, le=100)] = 1,
     action: Literal["add", "set", "remove"] = "add",
+    max_total: Annotated[int, Field(strict=True, gt=0, le=1000000)] | None = None,
 ) -> Cart:
-    """Add portions by dish ID. Use set for an absolute quantity, remove to delete a line. Changes invalidate checkout previews. Never substitute an unsafe item."""
+    """Add portions by dish ID. Use set for absolute quantity or remove for a line. Pass any explicit whole-cart cap in rupees as max_total. It can only decrease until empty. Edits invalidate previews."""
     amount = 0 if action == "remove" else quantity
     return await execute(
-        Cart, lambda db, uid: edit(db, uid, dish_id, amount, increment=action == "add")
+        Cart,
+        lambda db, uid: edit(
+            db, uid, dish_id, amount, increment=action == "add", max_total=max_total
+        ),
     )

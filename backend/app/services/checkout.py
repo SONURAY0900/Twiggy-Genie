@@ -105,7 +105,7 @@ def place(db, uid, request):
     query(db, "DELETE FROM twiggy.cart_items WHERE cart_id=:cart", cart=cart["id"])
     query(
         db,
-        "UPDATE twiggy.carts SET version=version+1, restaurant_id=NULL WHERE id=:cart",
+        "UPDATE twiggy.carts SET version=version+1, restaurant_id=NULL,max_total_paise=NULL WHERE id=:cart",
         cart=cart["id"],
     )
     return {**order, "total": view["total"]}
