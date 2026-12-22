@@ -1,12 +1,14 @@
 # Twiggy Genie system design
 
-Phase 7 implements the backend, MCP server and chat agent. The React ordering interface, automatic tracking pushes and public deployment remain planned.
+Phase 8 integrates the React ordering interface, FastAPI, MCP and LangGraph. The diagram shows the intended Render deployment. The integrated app has been tested locally.
 
 ## System boundaries
 
 ```mermaid
 flowchart TD
   UI[React on Render] <-->|Sign in| Auth[Supabase Auth]
+  UI <-->|Guest session| Token
+  UI <-->|Menus, cart and orders| REST
   UI -->|JWT and message| API[FastAPI chat]
   API --> Graph[LangGraph]
   Graph <-->|LangChain Groq| Model[Groq]
@@ -21,11 +23,18 @@ flowchart TD
   Core <-->|SQLAlchemy| DB[(Supabase PostgreSQL)]
   API <-->|User-scoped conversation state| DB
   DB --> Sim[Order status simulator]
-  Sim -->|Status events| API
-  API -->|SSE text, tools, cart and tracking| UI
+  Sim -->|Status events| REST
+  REST -->|Order SSE| UI
+  API -->|SSE text, tools and cart| UI
 ```
 
-Run FastAPI and the official Python MCP SDK in one Render web service. Mount Streamable HTTP exactly at /mcp. The React, TypeScript and Vite app runs on a Render static site. Tailwind and shadcn/ui style the views, Framer Motion handles transitions and Zustand caches the latest server state. Reconnects reload the cart and order from the server.
+The planned deployment uses one Render web service for FastAPI and the official Python MCP SDK at `/mcp`, plus a static site for the Vite build. The agent's MCP client uses in-process ASGI transport to reach the same authenticated Streamable HTTP route as remote clients.
+
+## Browser flow
+
+React and TypeScript render the chat, menus and orders. Tailwind and CSS style the views, Radix Dialog manages sheet focus, Framer Motion animates transitions and Zustand holds the current profile, chat and cart. Chat events update the same cart that manual menu edits use. A page reload restores the session, fetches the cart and loads the active conversation's text using its ID in session storage.
+
+The order detail view and chat tracking banner use authenticated fetch streams at `GET /api/orders/{order_id}/stream`. The server checks ownership before streaming, sends the initial status and checks for changes every ten seconds. Each check uses a short transaction. The stream closes on delivery, cancellation or after five minutes. The browser retries unfinished streams after three seconds. This avoids a separate worker but adds database reads per open view and up to ten seconds of delay.
 
 ## Identity and tools
 

@@ -1,6 +1,17 @@
 # Twiggy Genie
 
-Phase 7 includes the LangGraph and Groq chat API, authenticated MCP server, commerce APIs, PostgreSQL catalogue and a development connection screen. The ordering UI and public deployment are pending. See [the design](ARCHITECTURE.md).
+Twiggy Genie is a React food ordering demo. Ask Genie for a meal in natural language or browse nearby menus, review your cart and track a simulated order. The LangGraph agent uses Groq and eight authenticated MCP tools. Phase 8 runs locally. Public deployment is pending. See [the design](ARCHITECTURE.md).
+
+![Twiggy Genie desktop home](docs/screenshots/home-1440.jpg)
+
+[View the phone layout](docs/screenshots/home-390.jpg)
+
+## Try the app
+
+1. Open the app as a guest. No shared test password is needed. A fresh evaluation token is created on demand and kept in the tab's session storage. Use the city button to set delivery details, diet, allergens and budget.
+2. Try “Order one Mysore Masala Dosa under ₹500” in Bengaluru. Expand the tool calls to see what Genie checked. Or use Explore to filter menus and add dishes manually.
+3. Check the quantity, address and total before confirming. Orders are simulated. No money changes hands and no food is dispatched. Open Orders to track progress or cancel while eligible.
+4. For a persistent account, use Sign in → Create account, verify email if prompted and save your profile. Guest activity stays separate.
 
 ## Local development on Windows
 
@@ -25,6 +36,8 @@ npm.cmd run dev
 
 Open [the development page](http://localhost:5173) and [API docs](http://localhost:8000/docs). No keys are needed for the health check.
 
+Set `VITE_API_URL` to the API origin without a trailing slash. For email sign-in set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` for the same Supabase project as the API. Restart Vite after editing the environment. Keep the database password, JWT secret and Groq key on the server.
+
 ## Configuration
 
 Use the .env.example files in frontend and backend as templates for local .env files. Keep credentials out of Git. Only public browser configuration belongs in VITE_ variables. Set DATABASE_URL to the Supabase PostgreSQL session pooler URI with SSL enabled. From backend, run `.venv\Scripts\python -m app.database.connection` for a read-only connection check. It does not seed the database.
@@ -39,7 +52,7 @@ Select the private `twiggy` schema in Supabase Table Editor. The backend uses a 
 .venv\Scripts\python -m scripts.seed
 ```
 
-The seed command updates matching dataset IDs, including prices and availability. It verifies all fields before committing and leaves unrelated rows intact. Prices convert from whole rupees to integer paise. The actual spice range is 0–5, including 430 zero values. Keep the 40 intents in dataset/intents.json for evaluation. LangGraph will manage its own checkpoint tables when the agent is integrated.
+The seed command updates matching dataset IDs, including prices and availability. It verifies all fields before committing and leaves unrelated rows intact. Prices convert from whole rupees to integer paise. The actual spice range is 0–5, including 430 zero values. Keep the 40 intents in dataset/intents.json for evaluation.
 
 ## Commerce API
 
@@ -112,6 +125,14 @@ For the concurrency test only, set RACE_TEST_DATABASE_URL to a disposable seeded
 
 From backend run `.venv\Scripts\python -m pytest -q` and `.venv\Scripts\ruff check app tests`. From frontend run `npm.cmd run lint`, `npm.cmd run build` and `npm.cmd test`. Playwright uses installed Edge on Windows and Playwright Chromium elsewhere. The browser test starts both servers if needed.
 
+The default browser suite runs six checks with mocked commerce and chat responses. For a seventh, live test, use a disposable seeded local PostgreSQL database. Set `DATABASE_URL` in the frontend test shell to its connection URI with host `127.0.0.1` and an explicit port. Set `TWIGGY_LIVE_TEST=1` in that shell and configure `JWT_SECRET` and `GROQ_API_KEY` in backend/.env. Run `npm.cmd test -- --workers=1`. The live test consumes Groq quota and writes a guest profile and a cancelled order. It does not exercise email verification.
+
+### Phase 8 verification
+
+All 49 backend tests and seven browser tests passed locally, including a guest checkout with live Groq. The official Python SDK exercised all eight MCP tools over Streamable HTTP. Lint and the production frontend build passed. The browser tests cover viewport widths from 320 to 1440 pixels. Hosted sign-in, deployment and the full 40-intent evaluation remain unverified.
+
 ## AI usage log
+
+Codex helped implement the React interface, browser tests and tracking stream. The cuisine images are AI-generated illustrations of food categories.
 
 Codex assisted with dataset inspection, architecture planning, scaffolding, dependency setup, connectivity tests, database migration, catalogue import, authentication, commerce endpoints, MCP transport, tools, safety checks, the LangGraph agent and tests. Live Groq testing revealed that a shortened dish query could lose the requested variant. The agent now preserves the longest literal catalogue dish name. The 40 agent evaluation intents have not been run yet.
