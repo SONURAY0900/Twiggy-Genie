@@ -1,0 +1,128 @@
+from fastapi import HTTPException
+
+from app.api.auth import profile_for
+from app.core.db import query
+from app.services.catalogue import safe, travel
+
+
+def locked_cart(db, uid):
+    # All writes acquire the profile first, including checkout and profile changes.
+    profile = profile_for(db, uid, lock=True)
+    query(
+        db,
+        "INSERT INTO twiggy.carts(user_id) VALUES(:uid) ON CONFLICT DO NOTHING",
+        uid=uid,
+    )
+    cart = query(
+        db, "SELECT * FROM twiggy.carts WHERE user_id=:uid FOR UPDATE", uid=uid
+    ).one()
+    return profile, cart
+
+
+def check_dish(profile, item):
+    if not item["is_open"] or item["city"] != profile["city"]:
+        raise HTTPException(409, "Restaurant closed or outside your city")
+    if not safe(profile, item):
+        raise HTTPException(409, "Dish conflicts with your diet or allergens")
+
+
+def snapshot(db, profile, cart, checkout=False):
+    rows = query(
+        db,
+        """SELECT d.*,i.quantity,r.city,r.lat,r.lng,r.is_open
+        FROM twiggy.cart_items i JOIN twiggy.dishes d ON i.dish_id=d.id
+        JOIN twiggy.restaurants r ON d.restaurant_id=r.id WHERE i.cart_id=:cart
+        ORDER BY d.id FOR SHARE OF r,d""",
+        cart=cart["id"],
+    ).all()
+    if checkout and not rows:
+        raise HTTPException(409, "Cart is empty")
+    items = []
+    for row in rows:
+        if checkout:
+            check_dish(profile, row)
+        items.append(
+            {
+                "dish_id": row["id"],
+                "name": row["name"],
+                "quantity": row["quantity"],
+                "price_paise": row["price_paise"],
+                "price": row["price_paise"] / 100,
+                "allergens": row["allergens"],
+                "veg_type": row["veg_type"],
+            }
+        )
+    total = sum(i["price_paise"] * i["quantity"] for i in items)
+    if total > 2_147_483_647:
+        raise HTTPException(409, "Cart total exceeds supported amount")
+    return {
+        "restaurant_id": cart["restaurant_id"],
+        "version": cart["version"],
+        "items": items,
+        "total_paise": total,
+        "total": total / 100,
+        "over_budget": total > profile["budget_paise"],
+        "eta_minutes": max((r["prep_minutes"] for r in rows), default=0)
+        + (travel(profile, rows[0]) if rows else 0),
+    }
+
+
+def edit(db, uid, dish_id, amount, increment=False):
+    profile, cart = locked_cart(db, uid)
+    cid = cart["id"]
+    existing = query(
+        db,
+        "SELECT quantity FROM twiggy.cart_items WHERE cart_id=:cid AND dish_id=:dish",
+        cid=cid,
+        dish=dish_id,
+    ).first()
+    if not increment and not existing:
+        raise HTTPException(404, "Cart item missing")
+    if existing and increment:
+        amount += existing["quantity"]
+    if amount > 100:
+        raise HTTPException(409, "Maximum 100 portions per dish")
+    if amount:
+        item = query(
+            db,
+            """SELECT d.*,r.is_open,r.city FROM twiggy.dishes d
+            JOIN twiggy.restaurants r ON r.id=d.restaurant_id WHERE d.id=:dish FOR SHARE""",
+            dish=dish_id,
+        ).first()
+        if not item:
+            raise HTTPException(404, "Unknown dish")
+        check_dish(profile, item)
+        rid = item["restaurant_id"]
+        if cart["restaurant_id"] not in (None, rid):
+            raise HTTPException(409, "Remove the current restaurant's items first")
+        query(
+            db,
+            "UPDATE twiggy.carts SET restaurant_id=:rid WHERE id=:cid",
+            rid=rid,
+            cid=cid,
+        )
+        query(
+            db,
+            """INSERT INTO twiggy.cart_items(cart_id,dish_id,restaurant_id,quantity)
+            VALUES(:cid,:dish,:rid,:amount) ON CONFLICT(cart_id,dish_id)
+            DO UPDATE SET quantity=:amount""",
+            cid=cid,
+            dish=dish_id,
+            rid=rid,
+            amount=amount,
+        )
+    else:
+        query(
+            db,
+            "DELETE FROM twiggy.cart_items WHERE cart_id=:cid AND dish_id=:dish",
+            cid=cid,
+            dish=dish_id,
+        )
+    updated = query(
+        db,
+        """UPDATE twiggy.carts SET version=version+1,
+        restaurant_id=(SELECT restaurant_id FROM twiggy.cart_items WHERE cart_id=:cid LIMIT 1)
+        WHERE id=:cid RETURNING *""",
+        cid=cid,
+    ).one()
+    return snapshot(db, profile, updated, checkout=bool(amount))
