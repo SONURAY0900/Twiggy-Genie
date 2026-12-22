@@ -26,7 +26,7 @@ export const useSession = create<Session>(() => ({
 const set = useSession.setState;
 export async function refreshCart() {
   try {
-    set({ cart: await api<Cart>("/cart") });
+    set({ cart: await api<Cart>("/cart"), error: "" });
   } catch (e) {
     set({ error: problem(e) });
   }

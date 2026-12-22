@@ -96,3 +96,49 @@ test("browse menus on mobile", async ({ page }) => {
   await page.getByText("Chaat Hub 1").click();
   await expect(page.getByText("Mysore Masala Dosa")).toBeVisible();
 });
+test("checkout requires both approvals over ₹2000", async ({ page }) => {
+  const cart = {
+    items: [{ name: "Dosa", dish_id: "D0001", quantity: 6, price: 343 }],
+    total: 2058,
+    eta_minutes: 26,
+    over_budget: true,
+  };
+  await page.route("**/api/eval/token", (r) =>
+    r.fulfill({ json: { token: "demo" } }),
+  );
+  await page.route("**/api/cart", (r) => r.fulfill({ json: cart }));
+  await page.route("**/api/orders/preview", (r) =>
+    r.fulfill({
+      json: {
+        ...cart,
+        confirmation_id: "cid",
+        expires_at: new Date(Date.now() + 60000).toISOString(),
+        requires_second_approval: true,
+      },
+    }),
+  );
+  const approvals: boolean[] = [];
+  await page.route("**/api/orders", (r) => {
+    const body = r.request().postDataJSON();
+    approvals.push(body.second_approval);
+    return r.fulfill({
+      json: body.second_approval
+        ? {
+            status: "PLACED",
+            order_id: "demo1234",
+            total: 2058,
+            eta_minutes: 26,
+          }
+        : { status: "SECOND_APPROVAL_REQUIRED" },
+    });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Cart,/ }).click();
+  await page.getByText("Review order", { exact: true }).click();
+  await page.getByText("Place order · ₹2058").click();
+  await expect(page.getByText(/Please confirm a second/)).toBeVisible();
+  expect(approvals).toEqual([false]);
+  await page.getByText("Confirm again · ₹2058").click();
+  await expect(page.getByText("Order placed", { exact: true })).toBeVisible();
+  expect(approvals).toEqual([false, true]);
+});

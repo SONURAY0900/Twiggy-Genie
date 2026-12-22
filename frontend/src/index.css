@@ -318,3 +318,57 @@ nav button[aria-current] {
     height: calc(100dvh - 150px - env(safe-area-inset-bottom));
   }
 }
+.bag,
+.bag:hover {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+.bag b {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  background: var(--accent);
+  font-size: 12px;
+  border-radius: 20px;
+}
+.bag:hover {
+  background: #4a413a;
+}
+@media (max-width: 1000px) {
+  .top {
+    gap: 7px;
+  }
+  .bag span {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .top .pill {
+    padding: 9px;
+  }
+  .top {
+    gap: 4px;
+  }
+  .top .brand {
+    font-size: 17px;
+  }
+  .top .brand svg {
+    width: 28px;
+  }
+  .top .location {
+    font-size: 12px;
+    padding-left: 2px;
+  }
+}
+@media (max-width: 370px) {
+  .top .brand span {
+    font-size: 0;
+  }
+  .top .brand b {
+    font-size: 16px;
+  }
+  .top .location svg {
+    display: none;
+  }
+}

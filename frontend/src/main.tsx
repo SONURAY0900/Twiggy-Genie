@@ -6,10 +6,12 @@ import {
   UserRound,
   Sparkles,
   Compass,
+  ShoppingBag,
 } from "lucide-react";
 import { Cuisines, Explore } from "./components/restaurant/Explore";
 import { Account } from "./components/Account";
 import { Brand } from "./components/Brand";
+import { Basket } from "./components/cart/Basket";
 import { Chat } from "./components/chat/Chat";
 import { loadChat, useSession, refreshCart } from "./stores/session";
 import { restore, useAccount } from "./services/api";
@@ -27,7 +29,8 @@ function App() {
   const [panel, open] = useState("");
   const [page, go] = useState("Ask Genie");
   const [cuisine, choose] = useState("");
-  const { turns } = useSession();
+  const { turns, cart } = useSession();
+  const count = cart?.items.reduce((n, item) => n + item.quantity, 0) || 0;
   const preferences = () => open("profile");
   return (
     <>
@@ -65,6 +68,15 @@ function App() {
             <UserRound size={17} />
             {email ? "Account" : "Sign in"}
           </button>
+          <button
+            className="pill bag"
+            aria-label={"Cart, " + count + " items"}
+            onClick={() => open("cart")}
+          >
+            <ShoppingBag size={17} />
+            <span>Cart</span>
+            {count > 0 && <b>{count}</b>}
+          </button>
         </div>
       </header>
       <main className="shell">
@@ -91,7 +103,16 @@ function App() {
           <Explore initial={cuisine} preferences={preferences} />
         )}
       </main>
-      {(panel || setup) && (
+      {panel === "cart" && (
+        <Basket
+          close={() => open("")}
+          browse={() => {
+            open("");
+            go("Explore");
+          }}
+        />
+      )}
+      {(panel === "profile" || panel === "login" || setup) && (
         <Account login={panel === "login"} close={() => open("")} />
       )}
     </>
