@@ -1,7 +1,10 @@
 import { defineConfig } from "@playwright/test";
 
+const production = process.env.TWIGGY_PRODUCTION_TEST === "1";
+
 export default defineConfig({
   testDir: "tests",
+  ...(production ? { testMatch: "journey.spec.ts" } : {}),
   use: {
     baseURL: "http://127.0.0.1:5174",
     channel: process.platform === "win32" ? "msedge" : undefined,
@@ -22,7 +25,9 @@ export default defineConfig({
       url: "http://127.0.0.1:8010/health",
     },
     {
-      command: "npm run dev -- --mode playwright --host 127.0.0.1 --port 5174",
+      command: production
+        ? "npm run build -- --mode playwright --outDir node_modules/.twiggy-preview && npm run preview -- --mode playwright --outDir node_modules/.twiggy-preview --host 127.0.0.1 --port 5174 --strictPort"
+        : "npm run dev -- --mode playwright --host 127.0.0.1 --port 5174",
       env: {
         VITE_API_URL: "http://127.0.0.1:8010",
         VITE_SUPABASE_URL: "http://127.0.0.1:8010",

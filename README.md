@@ -223,7 +223,19 @@ Use `python -m scripts.evaluate --rerun 5` after a complete run to replace case 
 
 ## Supabase and Render verification
 
-The hosted Supabase project has 120 restaurants and 3,000 dishes. The public key and email provider settings matched the frontend. Anonymous profile access and an invalid password were rejected. A confirmed account is still needed for the positive password test.
+Local verification passed 69 backend tests, 8 frontend unit tests and 30 browser tests. The full browser run enabled the catalogue, map and live Groq checks, including a synthetic voice order. The standalone MCP client also exercised all eight tools over Streamable HTTP. These checks used a seeded disposable PostgreSQL database.
+
+The [signup journey](frontend/tests/journey.spec.ts) replaces the external identity provider with a loopback test server. FastAPI handles registration, profile setup, delivery address, menu, cart, review, checkout, tracking and cancellation. Set `TWIGGY_MENU_TEST=1` to include this journey in the development browser suite. For a separate production build check, set `DATABASE_URL` to the disposable database on 127.0.0.1 with an explicit port and run from frontend in PowerShell.
+
+```powershell
+$env:TWIGGY_PRODUCTION_TEST = "1"
+try { npm.cmd test -- tests/journey.spec.ts }
+finally { Remove-Item Env:TWIGGY_PRODUCTION_TEST }
+```
+
+This builds into a test directory and serves the compiled app on port 5174. The browser must reach FastAPI directly on port 8010. The identity fixture runs on port 8011. The test writes one local account and one cancelled order.
+
+The hosted Supabase project has 120 restaurants and 3,000 dishes. The public key and email provider settings matched the frontend. Anonymous profile access and an invalid password were rejected. Positive hosted password login and email confirmation were outside this run.
 
 From backend, set `TEST_AUTH_EMAIL` and `TEST_AUTH_PASSWORD` in the ignored .env for a dedicated confirmed account and run `.venv\Scripts\python -m scripts.check_auth`. This checks password login, Supabase identity and authorized order history, then signs out the test session. Keep both values local.
 
@@ -240,7 +252,7 @@ Set `TWIGGY_MENU_TEST=1` with the disposable database configuration described ab
 
 Codex helped run all 40 intents, fix the evaluator’s budget default and verify the frontend and backend against disposable accounts.
 
-Codex helped implement the microphone, Whisper transcription, Orpheus speech, browser fallback and automated tests. Synthetic audio was used to verify transcription. Live Orpheus playback requires model terms acceptance.
+Codex helped implement the microphone, Whisper transcription, Orpheus speech, browser fallback and automated tests. Synthetic audio was used to verify transcription. A separate live check confirmed Orpheus WAV playback after model terms acceptance.
 
 Codex helped implement the Genie chat interface, SSE compatibility, approval handling and conversation recovery. Checks included a live Groq order with a local test database and browser tests for expiry, high-value approval and interrupted streams.
 

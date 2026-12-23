@@ -6,9 +6,11 @@ import { once } from "node:events";
 test("signup, delivery address, menu, checkout and tracking share one account", async ({
   page,
 }) => {
+  const production = process.env.TWIGGY_PRODUCTION_TEST === "1";
+  const local = process.env.DATABASE_URL?.includes("@127.0.0.1:");
+  if (production && !local) throw Error("Use a disposable local database");
   test.skip(
-    process.env.TWIGGY_MENU_TEST !== "1" ||
-      !process.env.DATABASE_URL?.includes("@127.0.0.1:"),
+    !production && (process.env.TWIGGY_MENU_TEST !== "1" || !local),
     "Requires seeded local PostgreSQL",
   );
   test.setTimeout(60000);
@@ -59,7 +61,15 @@ test("signup, delivery address, menu, checkout and tracking share one account", 
     await page.getByLabel("Phone number").fill("+91 98765 43210");
     await page.getByLabel("Email").fill(user.email);
     await page.getByLabel("Password", { exact: true }).fill("Test-only-427");
+    const signup = page.waitForResponse(
+      (r) =>
+        r.url().endsWith("/api/auth/signup") && r.request().method() === "POST",
+    );
     await page.getByRole("button", { name: "Create account" }).click();
+    const response = await signup;
+    expect(response.ok()).toBeTruthy();
+    if (production)
+      expect(new URL(response.url()).origin).toBe("http://127.0.0.1:8010");
     await expect(page).toHaveURL(/onboarding$/);
     expect(registered).toBe(true);
     await page.getByRole("radio", { name: /^Vegetarian/ }).check();
