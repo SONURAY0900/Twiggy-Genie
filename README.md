@@ -15,24 +15,26 @@ Twiggy Genie is a React food ordering demo. Ask Genie for a meal in natural lang
 
 ## Local development on Windows
 
-Tested runtimes are Node.js 24 and Python 3.13. Run each block in a separate PowerShell terminal from the project root. Skip the virtual environment creation and package installation commands if already installed.
-
-### Backend
+Open the repository root in VS Code. After the one-time setup below, start both servers from one PowerShell terminal.
 
 ```powershell
-Set-Location backend
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m uvicorn app.main:app --reload
+npm run dev
 ```
 
-### Frontend
+React and FastAPI reload when their files change. The launcher uses the backend virtual environment directly. Press Ctrl+C to stop both services and enter Y if Windows asks to terminate the batch job. If PowerShell blocks npm.ps1, use `npm.cmd run dev`. Stop any previous servers on ports 5173 and 8000 first.
+
+### One-time setup for a fresh clone
+
+Use Node.js 24 and Python 3.13. Run from the repository root and configure the environment files as described below.
 
 ```powershell
-Set-Location frontend
 npm.cmd ci
-npm.cmd run dev
+npm.cmd --prefix frontend ci
+python -m venv backend\.venv
+backend\.venv\Scripts\python -m pip install -r backend\requirements.txt
 ```
+
+To start just one service, use `npm run dev:api` or `npm run dev:web` from the root.
 
 Open [the development page](http://localhost:5173) and [API docs](http://localhost:8000/docs). No keys are needed for the health check.
 
