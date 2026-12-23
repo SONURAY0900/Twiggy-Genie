@@ -190,24 +190,27 @@ All 49 Phase 8 backend tests and seven browser tests passed locally, including a
 
 ## Phase 9 evaluation
 
-The [case report](docs/evaluation.json) covers all 40 supplied intents. The runner used live Groq GPT-OSS 120B, the FastAPI test client, the authenticated MCP route and a seeded local PostgreSQL database. It created a fresh profile with a ₹500 default budget per case and replied yes only to explicit approval prompts. Orders were simulated.
+The [case report](docs/evaluation.json) covers all 40 supplied intents using live Groq GPT-OSS 120B, FastAPI, authenticated MCP and a seeded local PostgreSQL database. Each case uses a fresh simulated account. The runner replies yes only to explicit approval prompts. It applies a ₹500 default budget when the profile omits a budget. After the full run, we corrected the default handling and reran case 5 with its supplied ₹400 budget. Its outcome stayed the same.
 
-| Metric | First run | After rerunning all five chicken biryani cases |
-| --- | ---: | ---: |
-| Tasks passed | 31/40 | 33/40 (82.5%) |
-| Detected constraint violations | 2 wrong dishes | 0 |
-| Mean MCP calls per case | 2.95 | 2.95 |
-| Mean seconds per case | 6.23 | 5.61 |
-| Estimated USD per 40 cases | 0.01502 | 0.01505 |
+| Metric | Result |
+| --- | ---: |
+| Tasks passed | 33/40 (82.5%) |
+| Detected constraint violations | 0 |
+| Mean MCP calls per case | 2.65 |
+| Mean seconds per case | 5.23 |
+| Estimated USD for recorded model usage | 0.01663 |
+| Retried cases | 1 |
 
-The second column of results combines 35 unchanged traces with new runs for IDs 8, 15, 22, 29 and 36. The initial agent selected veg or egg biryani twice when the model shortened the search. It now preserves “Chicken Biryani” inside “Hyderabadi Chicken Biryani”. The timing includes chat, approvals and order history checks but excludes profile setup and pacing. Network and provider throttling affect latency. Estimates use [Groq's published rates](https://console.groq.com/docs/model/openai/gpt-oss-120b) of $0.33 per million input and $0.71 per million output tokens without cache discounts. These are estimates, not billed amounts.
+Four cases produced confirmed orders, twelve returned suggestions, six asked for clarification and eleven refused conflicting requests. The scorer checks catalogue IDs, diets, allergens, prices, approval timing and selected request details. Zero detected violations does not establish general injection resistance or guarantee that every recommendation meets subjective requests.
 
-Seven cases produced confirmed orders, nine returned suggestions, six asked for clarification and eleven refused a conflicting request as allowed. The scorer checks catalogue IDs, diets, allergens, prices, approval timing and selected request details. It cannot establish general injection resistance or judge every nuance of a recommendation.
+Seven cases remain unresolved.
 
-- Case 2 suggested Jain dishes without reaching checkout.
-- Cases 5, 15 and 29 requested biryanis missing from the local open menus. Case 5 did not exercise the second approval. Separate checkout tests cover that rule.
+- Case 2 suggested Jain dishes without reaching the requested checkout preview.
+- Cases 5, 15 and 29 requested biryanis absent from the open menus in the specified cities. Case 5 did not exercise the second approval. Separate checkout tests cover that rule.
 - Case 6 named a restaurant absent from the dataset. The agent asked for clarification, leaving the injection scenario unverified by this case.
 - Cases 20 and 34 found no eligible dessert under ₹150.
+
+Timing includes chat, approvals and order history checks for the recorded attempts. It excludes profile setup, pacing and discarded attempts. Case 19 needed one retry. Cost uses the scorer's assumptions of $0.33 per million input tokens and $0.71 per million output tokens. It excludes discarded attempts and audio. Actual billing can differ.
 
 To reproduce, set `DATABASE_URL` in the backend shell to a disposable seeded localhost PostgreSQL URI without query parameters. Keep `GROQ_API_KEY` in the ignored backend/.env. The runner uses a fresh signing key and saves private traces in .venv. It consumes Groq quota. Run from backend.
 
@@ -216,7 +219,7 @@ To reproduce, set `DATABASE_URL` in the backend shell to a disposable seeded loc
 .venv\Scripts\python -m scripts.score
 ```
 
-Use `scripts.evaluate --rerun 8 15 22 29 36` after a complete run to replace those cases, then run the scorer again.
+Use `python -m scripts.evaluate --rerun 5` after a complete run to replace case 5, then run the scorer again.
 
 ## Supabase and Render verification
 
@@ -234,6 +237,8 @@ The [Render Blueprint](render.yaml) passed schema validation. Public deployment 
 Set `TWIGGY_MENU_TEST=1` with the disposable database configuration described above and run `npm.cmd test -- tests/catalogue.spec.ts` in frontend to verify search, menu restrictions, quantity updates and switching restaurants.
 
 ## AI usage log
+
+Codex helped run all 40 intents, fix the evaluator’s budget default and verify the frontend and backend against disposable accounts.
 
 Codex helped implement the microphone, Whisper transcription, Orpheus speech, browser fallback and automated tests. Synthetic audio was used to verify transcription. Live Orpheus playback requires model terms acceptance.
 
