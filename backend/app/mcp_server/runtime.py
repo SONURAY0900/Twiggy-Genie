@@ -7,9 +7,27 @@ from mcp.server.fastmcp.exceptions import ToolError
 from starlette.concurrency import run_in_threadpool
 
 from app.api.auth import current_user
-from app.core.db import transaction
+from app.api.mcp_tokens import digest
+from app.core.db import query, transaction
 
 principal: ContextVar[tuple[UUID, bool]] = ContextVar("twiggy_principal")
+
+
+def token_identity(token: str):
+    with contextmanager(transaction)() as db:
+        user = query(
+            db,
+            """SELECT u.is_eval,u.id,u.auth_user_id FROM twiggy.mcp_tokens t
+            JOIN twiggy.users u ON u.id=t.user_id
+            WHERE t.digest=:digest AND t.expires_at>clock_timestamp()""",
+            digest=digest(token),
+        ).first()
+        if not user:
+            raise HTTPException(401, "Invalid or expired MCP token")
+        return (
+            user["id"] if user["is_eval"] else user["auth_user_id"],
+            user["is_eval"],
+        )
 
 
 async def execute(model, operation):

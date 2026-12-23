@@ -13,7 +13,8 @@ from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 
 from app.api.auth import identity
-from app.mcp_server.runtime import principal
+from app.api.mcp_tokens import PREFIX
+from app.mcp_server.runtime import principal, token_identity
 from app.mcp_server.tools import tools
 
 
@@ -63,10 +64,13 @@ class Endpoint:
                 or token.strip() != token
             ):
                 raise HTTPException(401, "Bearer token required")
-            subject = await run_in_threadpool(
-                identity,
-                HTTPAuthorizationCredentials(scheme="Bearer", credentials=token),
-            )
+            if token.startswith(PREFIX):
+                subject = await run_in_threadpool(token_identity, token)
+            else:
+                subject = await run_in_threadpool(
+                    identity,
+                    HTTPAuthorizationCredentials(scheme="Bearer", credentials=token),
+                )
         except HTTPException as exc:
             response = JSONResponse(
                 {"detail": exc.detail},
