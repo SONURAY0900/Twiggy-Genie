@@ -1,0 +1,98 @@
+import { expect, test } from "@playwright/test";
+import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+
+test("signup, delivery address, menu, checkout and tracking share one account", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.TWIGGY_MENU_TEST !== "1" ||
+      !process.env.DATABASE_URL?.includes("@127.0.0.1:"),
+    "Requires seeded local PostgreSQL",
+  );
+  test.setTimeout(60000);
+  // Only the external identity provider is simulated. All /api routes use FastAPI.
+  const user = { id: randomUUID(), email: "journey@example.org" };
+  const encode = (data: unknown) =>
+    Buffer.from(JSON.stringify(data)).toString("base64url");
+  const token = [
+    encode({ alg: "HS256", typ: "JWT" }),
+    encode({ sub: user.id, exp: Math.floor(Date.now() / 1000) + 3600 }),
+    "dGVzdA",
+  ].join(".");
+  let registered = false;
+  const provider = createServer(async (req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    if (req.url === "/auth/v1/signup" && req.method === "POST") {
+      let body = "";
+      for await (const chunk of req) body += chunk;
+      const account = JSON.parse(body);
+      registered =
+        account.email === user.email &&
+        account.data?.name === "Journey Test" &&
+        account.data.phone === "+919876543210";
+      if (registered)
+        return res.end(
+          JSON.stringify({
+            access_token: token,
+            refresh_token: "test-only",
+            expires_in: 3600,
+          }),
+        );
+    }
+    if (
+      registered &&
+      req.url === "/auth/v1/user" &&
+      req.headers.authorization === "Bearer " + token
+    )
+      return res.end(JSON.stringify(user));
+    res.writeHead(401).end("{}");
+  });
+  provider.listen(8011, "127.0.0.1");
+  await once(provider, "listening");
+  try {
+    await page.route("**/auth/v1/user", (r) => r.fulfill({ json: user }));
+    await page.setViewportSize({ width: 1440, height: 920 });
+    await page.goto("/signup");
+    await page.getByLabel("Full name").fill("Journey Test");
+    await page.getByLabel("Phone number").fill("+91 98765 43210");
+    await page.getByLabel("Email").fill(user.email);
+    await page.getByLabel("Password", { exact: true }).fill("Test-only-427");
+    await page.getByRole("button", { name: "Create account" }).click();
+    await expect(page).toHaveURL(/onboarding$/);
+    expect(registered).toBe(true);
+    await page.getByRole("radio", { name: /^Vegetarian/ }).check();
+    const next = page.getByRole("button", { name: "Continue" });
+    await next.click();
+    await page.getByRole("spinbutton").fill("500");
+    await next.click();
+    await page
+      .getByRole("button", { name: "Use this pin in Bengaluru" })
+      .click();
+    await page.getByLabel("Flat or building").fill("4B");
+    await page.getByLabel("Street and area").fill("Park Avenue");
+    const finish = page.getByRole("button", { name: "Finish setup" });
+    await expect(finish).toBeEnabled();
+    await finish.click();
+    await expect(page.getByLabel("Search", { exact: true })).toBeVisible();
+    await page.goto("/restaurants/R001");
+    await page
+      .getByRole("article", { name: "Mysore Masala Dosa", exact: true })
+      .first()
+      .getByRole("button")
+      .click();
+    await page.getByRole("complementary").getByText("Checkout").click();
+    await page.getByRole("button", { name: "Review order" }).click();
+    await expect(page.getByText(/Park Avenue/).first()).toBeVisible();
+    await page.getByRole("button", { name: /Place order/ }).click();
+    await page.getByText("Track order").click();
+    await expect(page.getByRole("status")).toHaveText("Placed");
+    await page.reload();
+    await page.getByRole("button", { name: "Cancel order" }).click();
+    await page.getByRole("button", { name: "Yes, cancel" }).click();
+    await expect(page.getByRole("status")).toHaveText("Cancelled");
+  } finally {
+    provider.close();
+  }
+});

@@ -12,7 +12,12 @@ export default defineConfig({
         process.platform === "win32"
           ? ".venv\\Scripts\\python.exe -m uvicorn app.main:app --port 8010"
           : ".venv/bin/python -m uvicorn app.main:app --port 8010",
-      env: { FRONTEND_URL: "http://127.0.0.1:5174" },
+      // The browser suite must never send synthetic credentials to hosted Auth.
+      env: {
+        FRONTEND_URL: "http://127.0.0.1:5174",
+        SUPABASE_URL: "http://127.0.0.1:8011",
+        SUPABASE_PUBLISHABLE_KEY: "browser-test",
+      },
       cwd: "../backend",
       url: "http://127.0.0.1:8010/health",
     },
