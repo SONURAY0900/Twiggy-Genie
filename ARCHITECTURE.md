@@ -10,6 +10,14 @@ The authenticated catalogue accepts `browse=true` to include closed restaurants 
 
 After explicit approval, `POST /api/cart/replace` checks the cart version under the same profile and cart locks used for checkout. It removes the old lines and validates the new dish inside one transaction. The spending limit survives a switch. A failed check rolls back the change, and a successful switch advances the version so previous previews become stale.
 
+## Delivery tracking and repeat orders
+
+After validating checkout, FastAPI records the pickup and home coordinates in the consumed confirmation snapshot. The authenticated detail and stream routes return the pins for that order. The list omits them. A profile edit cannot redirect an order already placed. Older orders without pins retain their receipt and status history.
+
+The server supplies its clock and an estimated arrival window of ±10% of the simulated duration, rounded to whole minutes with at least one minute on each side. The client counts down from server time. It interpolates the rider position between the two pins from the dispatch event to the estimated delivery time. Only the server advances status. The stream reconnects with a capped backoff and stops at delivery or cancellation.
+
+History requests one extra row to determine whether another page exists. Reorder checks ownership and the expected cart version under the cart lock. The existing cart service applies current prices, preferences, availability and spending limits in a single transaction. A failed line rolls back all edits. Success returns a cart and requires a separate preview and approval.
+
 ## System boundaries
 
 ```mermaid

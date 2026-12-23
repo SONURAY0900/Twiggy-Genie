@@ -1,3 +1,4 @@
+import type { Cart } from "@/types/commerce";
 import { api, request, check } from "./client";
 import { readEvents } from "./sse";
 import type { components } from "./types";
@@ -42,4 +43,12 @@ export function historyPage(page: number, signal: AbortSignal) {
     undefined,
     signal,
   );
+}
+
+export function reorder(id: string, version: number, replace: boolean) {
+  const body: components["schemas"]["Reorder"] = {
+    expected_version: version,
+    replace_existing: replace,
+  };
+  return api<Cart>(path(id) + "/reorder", "POST", body);
 }

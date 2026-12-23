@@ -1,3 +1,4 @@
+import { ReorderButton } from "@/components/order/ReorderButton";
 import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ChevronRight, ReceiptText } from "lucide-react";
@@ -78,6 +79,7 @@ export function Orders() {
                   {terminal(order.status) ? "View receipt" : "Track order"}
                   <ChevronRight size={16} />
                 </Link>
+                <ReorderButton order={order} />{" "}
               </div>
             </article>
           ))}

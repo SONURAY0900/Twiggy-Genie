@@ -170,6 +170,7 @@ test("checkout invalidates a changed preview and places a single order", async (
         { timeout: 5000 },
       )
       .catch(() => {});
+    await page.waitForTimeout(350);
     await page.screenshot({
       fullPage: true,
       path: "test-results/track-" + width + ".jpg",
@@ -180,4 +181,29 @@ test("checkout invalidates a changed preview and places a single order", async (
   }
   await page.getByText("All orders").click();
   await expect(page.getByText("Your orders")).toBeVisible();
+  await expect(page.getByText("Chaat Hub 1")).toBeVisible();
+  for (const width of [1440, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.screenshot({ path: "test-results/orders-" + width + ".jpg" });
+    expect(
+      await page.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  const repeat = page.getByRole("button", { name: "Reorder", exact: true });
+  await repeat.click();
+  await expect(page).toHaveURL(/checkout/);
+  await expect(
+    page.getByText("1 × Mysore Masala Dosa", { exact: true }).first(),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Orders", exact: true }).click();
+  await repeat.click();
+  await page.getByText("Keep my cart").click();
+  await expect(page).toHaveURL(/orders/);
+  await repeat.click();
+  await page.getByText("Replace and review").click();
+  await expect(page).toHaveURL(/checkout/);
+  await review.click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  expect(submissions).toHaveLength(1);
+  await page.getByText("Cancel preview").click();
 });

@@ -149,3 +149,9 @@ html[data-theme="dark"] .orderPage .textlink {
   background: #ffeddd;
   color: #a5330c;
 }
+
+.orderPage .reorder {
+  background: #fff1e7;
+  color: #a63109;
+  border-color: #fac7a7;
+}

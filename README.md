@@ -8,12 +8,20 @@ Twiggy Genie is a React food ordering demo. Ask Genie for a meal in natural lang
 
 [Checkout on desktop](docs/screenshots/checkout-1440.jpg) · [Checkout on mobile](docs/screenshots/checkout-360.jpg)
 
+[Live tracking](docs/screenshots/track-1440.jpg) · [Mobile tracking](docs/screenshots/track-360.jpg) · [Order history](docs/screenshots/orders-1440.jpg) · [Mobile history](docs/screenshots/orders-360.jpg). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
 ## Try the app
 
 1. Visit /signup to register with your name, email, phone and password. Confirm your email if prompted. Sign in at /login and complete your delivery profile to unlock ordering.
 2. On Home, search by restaurant, cuisine or dish. Open a restaurant to see matching dishes or choose **View full menu**. Use **Ask Genie** to try “Order one Mysore Masala Dosa under ₹500” in Bengaluru. Expand the tool calls to see what Genie checked.
 3. Use the desktop sidebar or mobile cart bar to edit quantities. Choose **Checkout**, check your address, ETA and cash-on-delivery total, then select **Review order**. Confirm within five minutes. Cart changes require a fresh preview. Orders above ₹2,000 need a second approval. Orders are simulated. No money changes hands and no food is dispatched. Open Orders to track progress or cancel while eligible.
 4. Sign out from Account. Automated evaluations use the separate /api/eval/token endpoint.
+
+### Tracking and repeat orders
+
+Open **Track order** from checkout, chat or **Orders**. The timeline follows server events. The map shows saved pickup and delivery pins. The simulated rider waits at the restaurant until dispatch and then moves along a straight line. Older orders without saved pins show the receipt and timeline. You can cancel while placed or accepted.
+
+Select **Reorder** in history to rebuild the cart at current prices. Confirm replacement if the cart already contains food. Check the new total and delivery address, then request a fresh preview before confirming. Any unavailable or restricted item stops the entire reorder.
 
 ### Delivery setup
 
@@ -193,6 +201,8 @@ The [Render Blueprint](render.yaml) passed schema validation. Public deployment 
 Set `TWIGGY_MENU_TEST=1` with the disposable database configuration described above and run `npm.cmd test -- tests/catalogue.spec.ts` in frontend to verify search, menu restrictions, quantity updates and switching restaurants.
 
 ## AI usage log
+
+Codex assisted with order history, the delivery map, simulated rider, ETA window, reconnect tests and transactional reorder.
 
 Codex helped implement the React interface, authentication forms, OpenAPI client types, browser tests, tracking stream, Home search, restaurant menus, cart switching, responsive cart and checkout approvals. The new cuisine placeholders use CSS gradients and Lucide icons.
 
