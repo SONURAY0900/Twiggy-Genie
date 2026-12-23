@@ -1,4 +1,29 @@
+import json
+
+import httpx
+
+from scripts.evaluate import run_case
 from scripts.score import score
+
+
+def test_run_case_respects_supplied_budget_and_defaults_only_when_missing():
+    budgets = []
+
+    def respond(request):
+        if request.url.path == "/api/eval/token":
+            budgets.append(json.loads(request.content)["budget"])
+            return httpx.Response(200, json={"token": "test"})
+        if request.url.path == "/api/chat":
+            return httpx.Response(200, text="event: done\ndata: {}\n\n")
+        assert request.url.path == "/api/orders"
+        return httpx.Response(200, json=[])
+
+    with httpx.Client(
+        transport=httpx.MockTransport(respond), base_url="http://localhost"
+    ) as client:
+        for profile in [{"budget": 400}, {}]:
+            run_case(client, {"id": 5, "profile": profile, "text": "view cart"})
+    assert budgets == [400, 500]
 
 
 def result(counts, allergens=(), quantity=2):

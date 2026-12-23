@@ -19,7 +19,7 @@ MODEL = "openai/gpt-oss-120b"
 
 
 def run_case(client, case):
-    response = client.post("/api/eval/token", json={**case["profile"], "budget": 500})
+    response = client.post("/api/eval/token", json={"budget": 500, **case["profile"]})
     headers = {"Authorization": "Bearer " + response.raise_for_status().json()["token"]}
     events = []
     counts = []
