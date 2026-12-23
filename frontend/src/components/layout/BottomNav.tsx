@@ -14,7 +14,11 @@ export function BottomNav() {
         <button
           className="row"
           key={url}
-          aria-current={pathname === url ? "page" : undefined}
+          aria-current={
+            pathname === url || pathname.startsWith(url + "/")
+              ? "page"
+              : undefined
+          }
           onClick={() => go(url)}
         >
           <Icon size={17} />

@@ -254,3 +254,38 @@ test("expired and rejected previews require a fresh review", async ({
   await expect(review).toBeVisible();
   expect(count).toBe(3);
 });
+
+test("tracking reconnects and removes cancellation once preparing", async ({
+  page,
+}) => {
+  const order = {
+    order_id: "sample",
+    placed_at: new Date().toISOString(),
+    total: 343,
+    status: "PLACED",
+  };
+  let connections = 0;
+  await page.route("**/api/orders/sample", (r) => r.fulfill({ json: order }));
+  await page.route("**/api/orders/sample/stream", (r) =>
+    r.fulfill({
+      contentType: "text/event-stream",
+      body:
+        "event: order\ndata: " +
+        JSON.stringify({
+          ...order,
+          status: ++connections === 1 ? "ACCEPTED" : "PREPARING",
+        }) +
+        "\n\n",
+    }),
+  );
+  await page.goto("/orders/sample");
+  await expect(page.getByRole("status")).toHaveText("Accepted");
+  await expect(
+    page.getByRole("button", { name: "Cancel order" }),
+  ).toBeVisible();
+  await expect(page.getByRole("status")).toHaveText("Preparing");
+  await expect(page.getByRole("button", { name: "Cancel order" })).toHaveCount(
+    0,
+  );
+  expect(connections).toBeGreaterThanOrEqual(2);
+});

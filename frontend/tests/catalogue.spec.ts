@@ -151,6 +151,27 @@ test("checkout invalidates a changed preview and places a single order", async (
   await expect(
     page.getByRole("button", { name: "Cart, 0 items" }),
   ).toBeVisible();
-  await page.getByText("View orders").click();
+  await page.getByText("Track order").click();
+  await expect(page.getByRole("status")).toHaveText("Placed");
+  await page.reload();
+  await expect(page.getByTitle("Simulated rider")).toBeVisible();
+  await expect(page.getByRole("timer")).toContainText("min");
+  for (const width of [1440, 360]) {
+    await page.setViewportSize({ width, height: 940 });
+    await page
+      .waitForFunction(
+        () =>
+          document.querySelectorAll(".deliveryMap .leaflet-tile-loaded")
+            .length > 0,
+        undefined,
+        { timeout: 5000 },
+      )
+      .catch(() => {});
+    await page.screenshot({ path: "test-results/track-" + width + ".jpg" });
+    expect(
+      await page.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.getByText("All orders").click();
   await expect(page.getByText("Your orders")).toBeVisible();
 });

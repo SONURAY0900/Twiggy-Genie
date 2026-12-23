@@ -7,6 +7,9 @@ import { useCart } from "./hooks/useCart";
 import { Navbar } from "./components/layout/Navbar";
 import { useNavigate, Navigate } from "react-router-dom";
 import { Account } from "./components/Account";
+const Tracking = lazy(() =>
+  import("./pages/Tracking").then((m) => ({ default: m.Tracking })),
+);
 const Orders = lazy(() =>
   import("./components/tracking/Orders").then((m) => ({ default: m.Orders })),
 );
@@ -59,6 +62,7 @@ function App() {
                 <Chat preferences={preferences} openCart={() => open("cart")} />
               }
             />
+            <Route path="orders/:id" element={<Tracking />} />{" "}
             <Route path="orders" element={<Orders />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

@@ -108,7 +108,10 @@ export function Checkout({
           delivery
         </p>
         <h3>Estimated delivery in {placed.eta_minutes} min</h3>
-        <Link className="cta cartAction" to="/orders">
+        <Link className="cta cartAction" to={"/orders/" + placed.order_id}>
+          Track order
+        </Link>
+        <Link className="textlink" to="/orders">
           View orders
         </Link>
       </section>

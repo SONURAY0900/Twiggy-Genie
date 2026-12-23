@@ -1,0 +1,131 @@
+.orderPage {
+  padding: 32px 0 52px;
+  overflow-wrap: anywhere;
+}
+.orderPage h1 {
+  font-size: clamp(32px, 4vw, 48px);
+  letter-spacing: -0.045em;
+  margin-bottom: 7px;
+}
+.trackGrid {
+  display: grid;
+  grid-template-columns: minmax(235px, 0.82fr) minmax(0, 1.5fr);
+  align-items: start;
+  gap: 18px;
+}
+.arrival {
+  background: #ffeddd;
+  padding: 12px 18px;
+  border-radius: 18px;
+  color: #a5330c;
+}
+.arrival strong {
+  display: block;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.6px;
+}
+.arrival small {
+  color: #7b391d;
+}
+.milestones li {
+  position: relative;
+  display: flex;
+  gap: 11px;
+  min-height: 62px;
+  color: var(--muted);
+  font-weight: 550;
+  font-size: 15px;
+}
+.milestones li:not(:last-child):before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  bottom: 0;
+  left: 11px;
+  width: 2px;
+  background: var(--line);
+}
+.milestones li span {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.milestones .reached {
+  color: var(--ink);
+}
+.milestones .reached span,
+.milestones li.reached:not(:last-child):not([aria-current]):before {
+  background: #c23d10;
+  color: white;
+  border-color: #c23d10;
+}
+.milestones li[aria-current] {
+  font-weight: 800;
+}
+.milestones li:last-child {
+  min-height: 32px;
+}
+.milestones small {
+  font-size: 12px;
+  font-weight: 450;
+}
+.deliveryMap {
+  height: clamp(240px, 34vh, 360px);
+  border-radius: 16px;
+  isolation: isolate;
+  background: #ede9df;
+}
+.routeMap small {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.deliveryMap .deliveryPin {
+  display: grid;
+  place-items: center;
+  border: 3px solid white;
+  border-radius: 50%;
+  background: #302722;
+  color: white;
+  box-shadow: 0 2px 8px #39241655;
+  font-weight: 800;
+  font-size: 15px;
+}
+.deliveryMap .homePin {
+  background: #196844;
+}
+.deliveryMap .bikePin {
+  background: #c63b0b;
+  transition: transform 1s linear;
+}
+.deliveryMap .leaflet-control-attribution {
+  font-size: 10px;
+}
+html[data-theme="dark"] .orderPage .textlink {
+  color: #ffad8a;
+}
+@media (max-width: 740px), (min-width: 981px) and (max-width: 1080px) {
+  .trackGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .orderPage {
+    padding-top: 18px;
+  }
+  .trackGrid .receipt {
+    padding: 17px;
+  }
+  .milestones li {
+    min-height: 49px;
+  }
+  .arrival {
+    padding: 10px 12px;
+  }
+  .arrival strong {
+    font-size: 20px;
+  }
+}
