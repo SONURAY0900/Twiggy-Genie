@@ -1,12 +1,13 @@
 import asyncio
 import json
 import logging
+import re
 from contextlib import contextmanager
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Request
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 from sse_starlette.sse import EventSourceResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -23,7 +24,25 @@ logger = logging.getLogger(__name__)
 class Message(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     conversation_id: UUID | None = None
+    thread_id: UUID | None = None
     message: str = Field(min_length=1, max_length=1500)
+
+    @model_validator(mode="after")
+    def one_thread(self):
+        if (
+            "thread_id" in self.model_fields_set
+            and "conversation_id" in self.model_fields_set
+        ):
+            raise ValueError("Supply one thread identifier")
+        return self
+
+
+class ChatConfirmation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    thread_id: UUID
+    confirmation_id: UUID
+    confirm_high_value: StrictBool = False
+    cancel: StrictBool = False
 
 
 @router.get("/chat/{conversation_id}")
@@ -33,8 +52,25 @@ def messages(conversation_id: UUID, uid: User, db: DB):
 
 @router.post("/chat", response_class=EventSourceResponse)
 def chat(body: Message, request: Request, uid: User, db: DB):
+    modern = "thread_id" in body.model_fields_set
+    return run_turn(
+        request, uid, db, body.thread_id or body.conversation_id, body.message, modern
+    )
+
+
+@router.post("/chat/confirm", response_class=EventSourceResponse)
+def confirm(body: ChatConfirmation, request: Request, uid: User, db: DB):
+    return run_turn(
+        request, uid, db, body.thread_id, "no" if body.cancel else "yes", True, body
+    )
+
+
+def run_turn(request, uid, db, thread_id, message, modern, approval=None):
     profile_for(db, uid)
-    cid, lease, memo = begin_turn(db, uid, body.conversation_id, body.message)
+    cid, lease, memo = begin_turn(
+        db, uid, thread_id, message, approval=approval, create=modern and not approval
+    )
+    prior = memo.pop("action", {})
     app = request.app
     authorization = request.headers["authorization"]
 
@@ -47,10 +83,23 @@ def chat(body: Message, request: Request, uid: User, db: DB):
     async def stream():
         events = asyncio.Queue()
         usage = {}
+        preview = {}
 
         def emit(kind, payload):
             if kind == "model_usage":
                 usage.update(payload)
+                if modern:
+                    return
+            if modern:
+                if kind == "preview" and "confirmation_id" not in payload:
+                    preview.update(payload)
+                    return
+                if kind == "cart_updated":
+                    kind, payload = "cart", {"cart": payload}
+                elif kind == "tool_started":
+                    kind = "tool_start"
+                elif kind == "tool_completed":
+                    kind = "tool_end"
             events.put_nowait(
                 {
                     "event": kind,
@@ -64,14 +113,55 @@ def chat(body: Message, request: Request, uid: User, db: DB):
                     asyncio.timeout(100),
                     commerce(app, authorization, emit) as tools,
                 ):
-                    result = await turn(tools, emit, body.message, memo)
-                await run_in_threadpool(persist, result["reply"], result["memory"])
-                for part in result["reply"].splitlines(keepends=True):
-                    emit("message_delta", {"text": part})
+                    result = await turn(tools, emit, message, memo)
+                memory = result["memory"]
+                pending = memory.get("pending")
+                if modern and pending:
+                    # The browser gets a one-stage handle, never the checkout credential.
+                    action = {
+                        "confirmation_id": str(uuid4()),
+                        "second": bool(pending.get("second_approval")),
+                    }
+                    if "cancel" in pending:
+                        action["cancel_order_id"] = pending["cancel"]
+                    else:
+                        data = preview or prior.get("preview")
+                        if data:
+                            action["preview"] = {
+                                **data,
+                                "eta": data["eta_minutes"],
+                                "high_value": data["requires_second_approval"],
+                            }
+                    memory["action"] = action
+                await run_in_threadpool(
+                    persist, result["reply"], jsonable_encoder(memory)
+                )
+                if modern and pending:
+                    if "preview" in action:
+                        emit(
+                            "preview",
+                            {
+                                **action["preview"],
+                                "confirmation_id": action["confirmation_id"],
+                                "second": action["second"],
+                            },
+                        )
+                    elif "cancel_order_id" in action:
+                        emit("cancel_request", action)
+                parts = (
+                    re.findall(r"\s+|\S+\s*", result["reply"])
+                    if modern
+                    else result["reply"].splitlines(keepends=True)
+                )
+                for part in parts:
+                    emit("token" if modern else "message_delta", {"text": part})
+                    if modern:
+                        await asyncio.sleep(0)
                 emit(
                     "done",
                     {
                         "conversation_id": cid,
+                        "thread_id": cid,
                         "tool_calls": tools.calls,
                         "usage": usage,
                     },
@@ -87,7 +177,10 @@ def chat(body: Message, request: Request, uid: User, db: DB):
             finally:
                 events.put_nowait(None)
 
-        emit("conversation", {"conversation_id": cid})
+        emit(
+            "thread" if modern else "conversation",
+            {"thread_id" if modern else "conversation_id": cid},
+        )
         task = asyncio.create_task(generate())
         try:
             while (event := await events.get()) is not None:

@@ -431,6 +431,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/chat/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm */
+        post: operations["confirm_api_chat_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -494,6 +511,29 @@ export interface components {
              * @default false
              */
             second_approval: boolean;
+        };
+        /** ChatConfirmation */
+        ChatConfirmation: {
+            /**
+             * Thread Id
+             * Format: uuid
+             */
+            thread_id: string;
+            /**
+             * Confirmation Id
+             * Format: uuid
+             */
+            confirmation_id: string;
+            /**
+             * Confirm High Value
+             * @default false
+             */
+            confirm_high_value: boolean;
+            /**
+             * Cancel
+             * @default false
+             */
+            cancel: boolean;
         };
         /** Coverage */
         Coverage: {
@@ -585,6 +625,8 @@ export interface components {
         Message: {
             /** Conversation Id */
             conversation_id?: string | null;
+            /** Thread Id */
+            thread_id?: string | null;
             /** Message */
             message: string;
         };
@@ -1844,6 +1886,37 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Message"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_api_chat_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChatConfirmation"];
             };
         };
         responses: {

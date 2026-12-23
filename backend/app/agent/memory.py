@@ -35,13 +35,20 @@ def append(db, cid, role, content):
     ).one()["id"]
 
 
-def begin_turn(db, uid, cid: UUID | None, message):
+def begin_turn(db, uid, cid: UUID | None, message, *, approval=None, create=False):
     if cid is None:
         cid = query(
             db,
             "INSERT INTO twiggy.conversations(user_id) VALUES(:uid) RETURNING id",
             uid=uid,
         ).one()["id"]
+    elif create:
+        query(
+            db,
+            "INSERT INTO twiggy.conversations(id,user_id) VALUES(:cid,:uid) ON CONFLICT DO NOTHING",
+            cid=cid,
+            uid=uid,
+        )
     owned(db, uid, cid, lock=True)
     last = latest(db, cid)
     memory = json.loads(last["content"]) if last else {}
@@ -49,6 +56,19 @@ def begin_turn(db, uid, cid: UUID | None, message):
         if last["active"]:
             raise HTTPException(409, "A reply is already in progress")
         memory = {}
+    if approval:
+        action = memory.get("action", {})
+        if (
+            not memory.get("pending")
+            or action.get("confirmation_id") != str(approval.confirmation_id)
+            or (
+                not approval.cancel
+                and action.get("second") != approval.confirm_high_value
+            )
+        ):
+            raise HTTPException(
+                409, "This approval has changed. Review the latest message."
+            )
     append(db, cid, "user", message)
     lease = append(db, cid, "system", json.dumps({"busy": True}))
     return cid, lease, memory

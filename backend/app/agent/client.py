@@ -19,13 +19,49 @@ class Commerce:
 
     async def call(self, name, **arguments):
         self.calls += 1
-        self.emit("tool_started", {"name": name})
+        visible = {
+            "restaurant_id",
+            "dish_id",
+            "quantity",
+            "action",
+            "max_total",
+            "max_eta",
+            "max_price",
+            "min_spice",
+            "veg",
+            "cuisine",
+            "q",
+            "replace_dish_id",
+        }
+        self.emit(
+            "tool_started",
+            {
+                "name": name,
+                "args": {
+                    k: v
+                    for k, v in arguments.items()
+                    if k in visible and v not in (None, "")
+                },
+            },
+        )
         result = await self.session.call_tool(name, arguments)
         ok = not result.isError and result.structuredContent is not None
-        self.emit("tool_completed", {"name": name, "ok": ok})
+        data = result.structuredContent or {}
+        summary = "Request declined"
+        if ok:
+            if "restaurants" in data:
+                summary = f"{len(data['restaurants'])} restaurants"
+            elif "dishes" in data:
+                summary = f"{len(data['dishes'])} dishes"
+            elif "status" in data:
+                summary = data["status"].replace("_", " ").capitalize()
+            elif "total" in data:
+                summary = f"Total ₹{data['total']:g}"
+            else:
+                summary = "Completed"
+        self.emit("tool_completed", {"name": name, "ok": ok, "summary": summary})
         if not ok:
             raise ToolFailure(name)
-        data = result.structuredContent
         if name in {"view_cart", "add_to_cart"}:
             self.emit("cart_updated", data)
         return data
