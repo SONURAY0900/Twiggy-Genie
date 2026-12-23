@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 
 import { browserSession } from "./session";
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/restaurants?*", (r) => r.fulfill({ json: [] }));
   await browserSession(page, "demo");
   await page.route("**/api/profile", (r) =>
     r.fulfill({
@@ -63,7 +64,7 @@ test("streamed preview requires approval", async ({ page }) => {
         .join(""),
     });
   });
-  await page.goto("/");
+  await page.goto("/genie");
   await page.getByText("Something spicy").click();
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText("Place this order?")).toBeVisible();
@@ -85,6 +86,8 @@ test("browse menus on mobile", async ({ page }) => {
           cuisine: "South Indian",
           rating: 4.7,
           min_price: 343,
+          is_open: true,
+          price_band: 2,
           eta_minutes: 35,
           matches: 1,
         },
@@ -94,9 +97,20 @@ test("browse menus on mobile", async ({ page }) => {
   await page.route("**/api/restaurants/R001/menu?*", (r) =>
     r.fulfill({
       json: {
+        id: "R001",
+        name: "Chaat Hub 1",
+        city: "Bengaluru",
+        cuisine: "South Indian",
+        rating: 4.7,
+        is_open: true,
+        price_band: 2,
         dishes: [
           {
             id: "D0001",
+            veg_type: "veg",
+            rating: 4.7,
+            eta_minutes: 35,
+            spice_level: 2,
             name: "Mysore Masala Dosa",
             allergens: [],
             price: 343,
@@ -106,10 +120,10 @@ test("browse menus on mobile", async ({ page }) => {
     }),
   );
   await page.goto("/");
-  await page.getByRole("button", { name: "South Indian" }).click();
-  await expect(page.getByLabel("Cuisine", { exact: true })).toHaveValue(
-    "South Indian",
-  );
+  await page.getByRole("button", { name: "South Indian", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "South Indian", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
   await page.getByText("Chaat Hub 1").click();
   await expect(page.getByText("Mysore Masala Dosa")).toBeVisible();
 });
@@ -187,7 +201,7 @@ test("live tracking and cancellation", async ({ page }) => {
 });
 test("responsive home", async ({ page }) => {
   await page.goto("/");
-  await page.getByText("Something spicy").waitFor();
+  await page.getByLabel("Search", { exact: true }).waitFor();
   await page.evaluate(() => document.fonts.ready);
   for (const width of [1440, 920, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });

@@ -15,7 +15,7 @@ test("real guest order through Groq, MCP, tracking and cancellation", async ({
   });
   expect(response.ok()).toBeTruthy();
   await browserSession(page, (await response.json()).token);
-  await page.goto("/");
+  await page.goto("/genie");
   await page.getByRole("button", { name: "Bengaluru" }).click();
   await page.getByRole("button", { name: "peanut", exact: true }).click();
   await page.getByText("Save preferences").click();

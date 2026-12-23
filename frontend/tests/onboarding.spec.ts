@@ -41,6 +41,7 @@ test("new users must complete diet, budget and serviceable delivery before order
   await page.route("**/api/geo/serviceability?*", (r) =>
     r.fulfill({ json: { city: "Bengaluru" } }),
   );
+  await page.route("**/api/restaurants?*", (r) => r.fulfill({ json: [] }));
   await page.goto("/");
   await expect(page).toHaveURL(/onboarding$/);
   const next = page.getByRole("button", { name: "Continue" });
@@ -98,8 +99,8 @@ test("new users must complete diet, budget and serviceable delivery before order
     await page.screenshot({ path: "test-results/address.png", fullPage: true });
   }
   await finish.click();
-  await expect(page.getByLabel("Message Genie")).toBeVisible();
+  await expect(page.getByLabel("Search", { exact: true })).toBeVisible();
   expect(saved).toBe(true);
   await page.reload();
-  await expect(page.getByLabel("Message Genie")).toBeVisible();
+  await expect(page.getByLabel("Search", { exact: true })).toBeVisible();
 });
