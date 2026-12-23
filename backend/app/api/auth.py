@@ -12,17 +12,10 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 
 from app.core.db import DB, query
 from app.guardrails.diet import normalize_allergens
+from app.services.geo import CENTERS, service_city
 
 load_dotenv()
 router = APIRouter(tags=["Accounts"])
-CENTERS = {
-    "Bengaluru": (12.9716, 77.5946),
-    "Mumbai": (19.076, 72.8777),
-    "Delhi": (28.6139, 77.209),
-    "Chennai": (13.0827, 80.2707),
-    "Pune": (18.5204, 73.8567),
-    "Hyderabad": (17.385, 78.4867),
-}
 
 
 class Credentials(BaseModel):
@@ -153,6 +146,25 @@ class ProfileResponse(Profile):
 
 
 def save(db, uid, profile):
+    city = service_city(profile.lat, profile.lng)
+    if not city:
+        raise HTTPException(422, "Not serviceable yet")
+    if city != profile.city:
+        raise HTTPException(422, "The delivery pin does not match your city.")
+    old = query(
+        db, "SELECT city FROM twiggy.profiles WHERE user_id=:uid FOR UPDATE", uid=uid
+    ).first()
+    if old and old["city"] != city:
+        query(
+            db,
+            "DELETE FROM twiggy.cart_items WHERE cart_id IN (SELECT id FROM twiggy.carts WHERE user_id=:uid)",
+            uid=uid,
+        )
+        query(
+            db,
+            "UPDATE twiggy.carts SET version=version+1, restaurant_id=NULL,max_total_paise=NULL WHERE user_id=:uid",
+            uid=uid,
+        )
     return query(
         db,
         """INSERT INTO twiggy.profiles AS p(user_id,city,address,lat,lng,diet,allergens,budget_paise)
@@ -254,6 +266,12 @@ def profile_for(db, uid, lock=False):
     row = query(db, sql + (" FOR UPDATE" if lock else ""), uid=uid).first()
     if not row:
         raise HTTPException(409, "Complete your delivery profile first")
+    if (
+        row["lat"] is None
+        or row["lng"] is None
+        or service_city(row["lat"], row["lng"]) != row["city"]
+    ):
+        raise HTTPException(409, "Select a serviceable delivery address")
     return row
 
 

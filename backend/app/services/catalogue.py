@@ -1,17 +1,17 @@
-from math import asin, ceil, cos, radians, sin, sqrt
+from math import ceil
 
 from app.core.db import query
 from app.guardrails.catalogue import known_dish, known_restaurant
 from app.guardrails.diet import safe
+from app.services.geo import distance_km
 
 
 def travel(profile, restaurant):
     if profile["lat"] is None or profile["lng"] is None:
         raise ValueError("Missing delivery coordinates")
-    lat1, lat2 = map(radians, (profile["lat"], restaurant["lat"]))
-    delta = radians(restaurant["lng"] - profile["lng"])
-    a = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin(delta / 2) ** 2
-    km = 12742 * asin(sqrt(min(1, a)))
+    km = distance_km(
+        profile["lat"], profile["lng"], restaurant["lat"], restaurant["lng"]
+    )
     return ceil(km * 60 / 20)
 
 
