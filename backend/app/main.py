@@ -15,6 +15,7 @@ from app.api import (
     mcp_tokens,
     orders,
     tracking,
+    voice,
 )
 from app.mcp_server.server import Endpoint, lifespan
 
@@ -36,6 +37,7 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(addresses.router, prefix="/api")
 app.include_router(mcp_tokens.router, prefix="/api")
 app.include_router(chat.router, prefix="/api")
+app.include_router(voice.router, prefix="/api")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.frontend_url],

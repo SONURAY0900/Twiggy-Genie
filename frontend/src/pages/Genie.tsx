@@ -14,6 +14,8 @@ import { Genie as Mascot } from "@/components/Brand";
 import { diets } from "@/api/profile";
 import { useProfile } from "@/hooks/useProfile";
 import { useChat } from "@/hooks/useChat";
+import { useRecorder } from "@/hooks/useRecorder";
+import { VoiceButton } from "@/components/genie/VoiceButton";
 import { MessageList } from "@/components/genie/MessageList";
 import { ChatCart } from "@/components/genie/ChatCart";
 import { ResultsState } from "@/components/food/ResultsState";
@@ -47,11 +49,24 @@ export function Genie({
   preferences: () => void;
   openCart: () => void;
 }) {
-  const { turns, busy, locked, send, startOver, loading, error, retry } =
-    useChat();
+  const {
+    turns,
+    busy,
+    locked: chatLocked,
+    send,
+    startOver,
+    loading,
+    error,
+    retry,
+  } = useChat();
   const { profile } = useProfile();
   const [value, type] = useState("");
   const field = useRef<HTMLTextAreaElement>(null);
+  const mic = useRecorder((text) => {
+    type((previous) => [previous.trim(), text].filter(Boolean).join(" "));
+    field.current?.focus();
+  });
+  const locked = chatLocked || mic.active;
   const active = turns.length > 0;
   if (loading || error)
     return (
@@ -71,7 +86,8 @@ export function Genie({
       </div>
     );
   function submit() {
-    if (value.trim() && !locked && navigator.onLine) {
+    if (value.trim() && value.length <= 1500 && !locked && navigator.onLine) {
+      mic.clear();
       void send(value);
       type("");
     } else field.current?.focus();
@@ -90,6 +106,7 @@ export function Genie({
               disabled={locked}
               onClick={() => {
                 type("");
+                mic.clear();
                 startOver();
                 field.current?.focus();
               }}
@@ -124,6 +141,24 @@ export function Genie({
       )}
       {active && <ChatCart open={openCart} />}
       <div className="composer">
+        {(mic.active || mic.notice || value.length > 1500) && (
+          <div className="row between voiceNotice" role="status">
+            {mic.phase === "recording"
+              ? "Recording · Stop to review (60s max)"
+              : mic.phase === "requesting"
+                ? "Waiting for microphone…"
+                : mic.phase === "transcribing"
+                  ? "Transcribing…"
+                  : value.length > 1500
+                    ? "Shorten your message to 1,500 characters."
+                    : mic.notice}
+            {mic.active && (
+              <button className="textlink" onClick={mic.cancel}>
+                Cancel
+              </button>
+            )}
+          </div>
+        )}
         <textarea
           aria-label="Message Genie"
           ref={field}
@@ -134,7 +169,11 @@ export function Genie({
               ? "Ask Genie or change your order…"
               : "Try “Something spicy under ₹300, delivered in 30 minutes”"
           }
-          onChange={(e) => type(e.target.value)}
+          readOnly={mic.active}
+          onChange={(e) => {
+            mic.clear();
+            type(e.target.value);
+          }}
           onKeyDown={(e) => {
             if (
               e.key === "Enter" &&
@@ -155,19 +194,22 @@ export function Genie({
               ? " · " + profile.allergens.length + " excluded"
               : ""}
           </button>
-          <button
-            className="cta ask"
-            disabled={locked}
-            aria-label="Send message"
-            onClick={submit}
-          >
-            {!active && <span>Ask Genie</span>}
-            {busy ? (
-              <LoaderCircle size={19} className="animate-spin" />
-            ) : (
-              <ArrowUp size={20} />
-            )}
-          </button>
+          <div className="row voiceActions">
+            <VoiceButton mic={mic} disabled={chatLocked} />
+            <button
+              className="cta ask"
+              disabled={locked || value.length > 1500}
+              aria-label="Send message"
+              onClick={submit}
+            >
+              {!active && <span>Ask Genie</span>}
+              {busy ? (
+                <LoaderCircle size={19} className="animate-spin" />
+              ) : (
+                <ArrowUp size={20} />
+              )}
+            </button>
+          </div>
         </div>
       </div>
       {!active && (
@@ -175,8 +217,10 @@ export function Genie({
           {prompts.map(({ icon: Icon, label, text }) => (
             <button
               key={label}
+              disabled={mic.active}
               className="pill"
               onClick={() => {
+                mic.clear();
                 type(text);
                 field.current?.focus();
               }}

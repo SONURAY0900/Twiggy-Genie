@@ -532,3 +532,61 @@ test("Genie recovers a dropped stream without replaying the request", async ({
   await expect(page.getByText("Something spicy")).toBeVisible();
   expect(sends).toBe(1);
 });
+
+test("voice recording puts a transcript in the draft for review", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const context = new AudioContext();
+      const output = context.createMediaStreamDestination();
+      const source = context.createOscillator();
+      source.connect(output);
+      source.start();
+      return output.stream;
+    };
+  });
+  let uploads = 0,
+    sends = 0;
+  await page.route("**/api/voice/transcribe", (r) => {
+    uploads++;
+    expect(r.request().headers()["authorization"]).toBe("Bearer demo");
+    expect(r.request().postDataBuffer()?.toString("latin1")).toContain(
+      "audio/webm",
+    );
+    return r.fulfill({ json: { text: "one dosa" } });
+  });
+  await page.route("**/api/chat", (r) => {
+    sends++;
+    return r.abort();
+  });
+  await page.goto("/genie");
+  const draft = page.getByLabel("Message Genie");
+  await draft.fill("Order");
+  await page.getByLabel("Record voice message").click();
+  await expect(page.getByLabel("Send message")).toBeDisabled();
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByLabel("Record voice message").click();
+  await expect(page.getByText(/Recording · Stop/)).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.getByLabel("Stop and transcribe").click();
+  await expect(draft).toHaveValue("Order one dosa");
+  await draft.fill("Order two dosas");
+  expect(uploads).toBe(1);
+  expect(sends).toBe(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+});
+test("voice denial keeps typing available", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      throw new DOMException("Denied", "NotAllowedError");
+    };
+  });
+  await page.goto("/genie");
+  await page.getByLabel("Record voice message").click();
+  await expect(page.getByText(/Microphone blocked/)).toBeVisible();
+  await expect(page.getByLabel("Message Genie")).toBeEditable();
+});
