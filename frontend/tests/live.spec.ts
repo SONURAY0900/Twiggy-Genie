@@ -1,3 +1,4 @@
+import { browserSession } from "./session";
 import { test, expect } from "@playwright/test";
 
 test("real guest order through Groq, MCP, tracking and cancellation", async ({
@@ -9,6 +10,11 @@ test("real guest order through Groq, MCP, tracking and cancellation", async ({
     "Requires a disposable local database and a Groq key",
   );
   test.setTimeout(120000);
+  const response = await page.request.post("/api/eval/token", {
+    data: { city: "Bengaluru", diet: "veg", allergens: [], budget: 500 },
+  });
+  expect(response.ok()).toBeTruthy();
+  await browserSession(page, (await response.json()).token);
   await page.goto("/");
   await page.getByRole("button", { name: "Bengaluru" }).click();
   await page.getByRole("button", { name: "peanut", exact: true }).click();

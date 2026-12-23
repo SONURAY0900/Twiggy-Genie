@@ -6,8 +6,9 @@ Phase 8 integrates the React ordering interface, FastAPI, MCP and LangGraph. The
 
 ```mermaid
 flowchart TD
-  UI[React on Render] <-->|Sign in| Auth[Supabase Auth]
-  UI <-->|Guest session| Token
+  UI[React on Render] <-->|Session refresh| Auth[Supabase Auth]
+  UI -->|Sign in or sign up| Accounts[FastAPI auth]
+  Accounts --> Auth
   UI <-->|Menus, cart and orders| REST
   UI -->|JWT and message| API[FastAPI chat]
   API --> Graph[LangGraph]
@@ -31,6 +32,8 @@ flowchart TD
 The planned deployment uses one Render web service for FastAPI and the official Python MCP SDK at `/mcp`, plus a static site for the Vite build. The agent's MCP client uses in-process ASGI transport to reach the same authenticated Streamable HTTP route as remote clients.
 
 ## Browser flow
+
+React Router protects the app until Supabase restores a session and the profile API returns a completed profile. The SDK persists JWTs in localStorage. The API client attaches the access token to requests and signs out on a 401 for the current session. Registration stores name and phone as user metadata for display only. TanStack Query caches profiles by user ID. Automated evaluations use isolated bearer tokens.
 
 React and TypeScript render the chat, menus and orders. Tailwind and CSS style the views, Radix Dialog manages sheet focus, Framer Motion animates transitions and Zustand holds the current profile, chat and cart. Chat events update the same cart that manual menu edits use. A page reload restores the session, fetches the cart and loads the active conversation's text using its ID in session storage.
 

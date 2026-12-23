@@ -8,7 +8,9 @@ import {
   Flame,
   Plus,
 } from "lucide-react";
-import { api, problem, useAccount, diets } from "@/services/api";
+import { diets } from "@/api/profile";
+import { useProfile } from "@/hooks/useProfile";
+import { api, problem } from "@/api/client";
 import { useSession } from "@/stores/session";
 import type { Cart, Dish, Restaurant } from "@/types/commerce";
 import { Sheet } from "../ui/Sheet";
@@ -180,7 +182,7 @@ export function Explore({
   initial: string;
   preferences: () => void;
 }) {
-  const { profile } = useAccount();
+  const { profile } = useProfile();
   const [q, search] = useState(""),
     [cuisine, select] = useState(initial),
     [fast, speed] = useState(false),

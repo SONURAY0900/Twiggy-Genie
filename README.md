@@ -8,10 +8,10 @@ Twiggy Genie is a React food ordering demo. Ask Genie for a meal in natural lang
 
 ## Try the app
 
-1. Open the app as a guest. No shared test password is needed. A fresh evaluation token is created on demand and kept in the tab's session storage. Use the city button to set delivery details, diet, allergens and budget.
+1. Visit /signup to register with your name, email, phone and password. Confirm your email if prompted. Sign in at /login and complete your delivery profile to unlock ordering.
 2. Try “Order one Mysore Masala Dosa under ₹500” in Bengaluru. Expand the tool calls to see what Genie checked. Or use Explore to filter menus and add dishes manually.
 3. Check the quantity, address and total before confirming. Orders are simulated. No money changes hands and no food is dispatched. Open Orders to track progress or cancel while eligible.
-4. For a persistent account, use Sign in → Create account, verify email if prompted and save your profile. Guest activity stays separate.
+4. Sign out from Account. Automated evaluations use the separate /api/eval/token endpoint.
 
 ## Local development on Windows
 
@@ -127,7 +127,7 @@ For the concurrency test only, set RACE_TEST_DATABASE_URL to a disposable seeded
 
 From backend run `.venv\Scripts\python -m pytest -q` and `.venv\Scripts\ruff check app tests`. From frontend run `npm.cmd run lint`, `npm.cmd run build` and `npm.cmd test`. Playwright uses installed Edge on Windows and Playwright Chromium elsewhere. The browser test starts both servers if needed.
 
-The default browser suite runs six checks with mocked commerce and chat responses. For a seventh, live test, use a disposable seeded local PostgreSQL database. Set `DATABASE_URL` in the frontend test shell to its connection URI with host `127.0.0.1` and an explicit port. Set `TWIGGY_LIVE_TEST=1` in that shell and configure `JWT_SECRET` and `GROQ_API_KEY` in backend/.env. Run `npm.cmd test -- --workers=1`. The live test consumes Groq quota and writes a guest profile and a cancelled order. It does not exercise email verification.
+Run `npm.cmd run types` in frontend after changing the FastAPI schema. Run `npm.cmd run unit` for Vitest. The default browser suite uses isolated authentication, commerce and chat fixtures. For the optional live test, use a disposable seeded local PostgreSQL database. Set `DATABASE_URL` in the frontend test shell to its connection URI with host `127.0.0.1` and an explicit port. Set `TWIGGY_LIVE_TEST=1` in that shell and configure `JWT_SECRET` and `GROQ_API_KEY` in backend/.env. Run `npm.cmd test -- --workers=1`. The live test consumes Groq quota and writes a guest profile and a cancelled order. It does not exercise email verification.
 
 ### Phase 8 verification
 
@@ -174,10 +174,10 @@ The [Render Blueprint](render.yaml) passed schema validation. Public deployment 
 1. Connect the repository on Render and select the main branch. The Python service builds from the repository root so the agent can read the dataset. The static site builds from frontend.
 2. Configure the API's SSL-enabled database URI, Groq key and Supabase URL and publishable key. Render generates an independent JWT secret. Only pass the public Supabase settings and API origin into Vite. Never upload the entire .env.
 3. Compare the assigned HTTPS origins to `FRONTEND_URL` and `VITE_API_URL`. If a service name changed, update the origins and rebuild. Set the Supabase Auth site URL and allowed email redirects to the actual frontend origin.
-4. Open a fresh browser session. Check /health, guest checkout, account sign-in, streamed order changes and /mcp with a bearer token. Free web services can take time to wake up. Check [Render limits](https://render.com/docs/free) before relying on the public link.
+4. Open a fresh browser session. Check /health, account sign-in, checkout, streamed order changes and /mcp with a bearer token. Free web services can take time to wake up. Check [Render limits](https://render.com/docs/free) before relying on the public link.
 
 ## AI usage log
 
-Codex helped implement the React interface, browser tests and tracking stream. The cuisine images are AI-generated illustrations of food categories.
+Codex helped implement the React interface, authentication forms, OpenAPI client types, browser tests and tracking stream. The cuisine images are AI-generated illustrations of food categories.
 
 Codex assisted with dataset inspection, architecture planning, scaffolding, dependency setup, connectivity tests, database migration, catalogue import, authentication, commerce endpoints, MCP transport, tools, safety checks, the LangGraph agent, tests, the evaluation runner, dish matching fix and Render configuration.

@@ -1,13 +1,31 @@
 import { test, expect } from "@playwright/test";
-test("API health and onboarding", async ({ page, request }) => {
-  expect((await request.get("http://127.0.0.1:8010/health")).ok()).toBeTruthy();
+
+import { browserSession } from "./session";
+test.beforeEach(async ({ page }) => {
+  await browserSession(page, "demo");
+  await page.route("**/api/profile", (r) =>
+    r.fulfill({
+      json: {
+        user_id: "test",
+        city: "Bengaluru",
+        diet: "veg",
+        budget: 500,
+        allergens: [],
+        lat: 12.97,
+        lng: 77.59,
+        address: "Test street",
+      },
+    }),
+  );
+  await page.route("**/api/cart", (r) =>
+    r.fulfill({ json: { items: [], total: 0 } }),
+  );
+});
+test("API health and profile preferences", async ({ page, request }) => {
+  expect(
+    (await request.get("http://127.0.0.1:5174/api/profile")).status(),
+  ).toBe(401);
   await page.goto("/");
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.getByText("New here? Create account").click();
-  await expect(
-    page.getByRole("heading", { name: "Create account" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Bengaluru" }).click();
   await page.getByLabel("Delivery city").selectOption("Pune");
   await page.getByRole("button", { name: "peanut" }).click();
@@ -17,9 +35,6 @@ test("API health and onboarding", async ({ page, request }) => {
   );
 });
 test("streamed preview requires approval", async ({ page }) => {
-  await page.route("**/api/eval/token", (r) =>
-    r.fulfill({ json: { token: "demo" } }),
-  );
   const messages: string[] = [];
   await page.route("**/api/chat", (r) => {
     messages.push(r.request().postDataJSON().message);
@@ -56,9 +71,6 @@ test("streamed preview requires approval", async ({ page }) => {
 });
 test("browse menus on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.route("**/api/eval/token", (r) =>
-    r.fulfill({ json: { token: "demo" } }),
-  );
   await page.route("**/api/restaurants?*", (r) =>
     r.fulfill({
       json: [
@@ -103,9 +115,6 @@ test("checkout requires both approvals over ₹2000", async ({ page }) => {
     eta_minutes: 26,
     over_budget: true,
   };
-  await page.route("**/api/eval/token", (r) =>
-    r.fulfill({ json: { token: "demo" } }),
-  );
   await page.route("**/api/cart", (r) => r.fulfill({ json: cart }));
   await page.route("**/api/orders/preview", (r) =>
     r.fulfill({
@@ -149,9 +158,6 @@ test("live tracking and cancellation", async ({ page }) => {
     total: 343,
     status: "PLACED",
   };
-  await page.route("**/api/eval/token", (r) =>
-    r.fulfill({ json: { token: "demo" } }),
-  );
   await page.route("**/api/orders?*", (r) => r.fulfill({ json: [order] }));
   await page.route("**/api/orders/sample", (r) => r.fulfill({ json: order }));
   await page.route("**/api/orders/sample/stream", (r) =>

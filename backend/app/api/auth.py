@@ -30,6 +30,28 @@ class Credentials(BaseModel):
     password: SecretStr = Field(min_length=6, max_length=256)
 
 
+class Registration(Credentials):
+    # Optional for clients using the original email-only signup contract.
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+    phone: str | None = Field(default=None, pattern=r"^\+?[1-9]\d{9,14}$")
+
+    @field_validator("name", mode="before")
+    @classmethod
+    def trim_name(cls, value):
+        return value.strip() if isinstance(value, str) else value
+
+
+class SessionTokens(BaseModel):
+    access_token: str
+    refresh_token: str | None = None
+    expires_in: int | None = None
+    token_type: str | None = None
+
+
+class VerifyEmail(BaseModel):
+    confirmation_required: Literal[True]
+
+
 def supabase(path, credentials=None, token=None):
     url = os.getenv("SUPABASE_URL")
     key = os.getenv("SUPABASE_PUBLISHABLE_KEY")
@@ -38,17 +60,24 @@ def supabase(path, credentials=None, token=None):
     headers = {"apikey": key}
     if token:
         headers["Authorization"] = "Bearer " + token
+    payload = None
+    if credentials:
+        payload = {
+            "email": credentials.email,
+            "password": credentials.password.get_secret_value(),
+        }
+        if isinstance(credentials, Registration):
+            metadata = credentials.model_dump(
+                include={"name", "phone"}, exclude_none=True
+            )
+            if metadata:
+                payload["data"] = metadata
     try:
         r = httpx.request(
             "POST" if credentials else "GET",
             url + "/auth/v1/" + path,
             headers=headers,
-            json={
-                "email": credentials.email,
-                "password": credentials.password.get_secret_value(),
-            }
-            if credentials
-            else None,
+            json=payload,
             timeout=10,
         )
     except httpx.HTTPError:
@@ -71,8 +100,12 @@ def session(data, response):
     }
 
 
-@router.post("/auth/signup")
-def signup(body: Credentials, response: Response):
+@router.post(
+    "/auth/signup",
+    response_model=SessionTokens | VerifyEmail,
+    response_model_exclude_none=True,
+)
+def signup(body: Registration, response: Response):
     result = supabase("signup", body)
     return (
         session(result, response)
@@ -81,7 +114,9 @@ def signup(body: Credentials, response: Response):
     )
 
 
-@router.post("/auth/login")
+@router.post(
+    "/auth/login", response_model=SessionTokens, response_model_exclude_none=True
+)
 def login(body: Credentials, response: Response):
     return session(supabase("token?grant_type=password", body), response)
 
@@ -110,6 +145,11 @@ class Profile(EvalProfile):
     address: str = Field(min_length=1, max_length=500)
     lat: float = Field(ge=-90, le=90)
     lng: float = Field(ge=-180, le=180)
+
+
+class ProfileResponse(Profile):
+    model_config = ConfigDict(extra="allow")
+    user_id: UUID
 
 
 def save(db, uid, profile):
@@ -217,11 +257,11 @@ def profile_for(db, uid, lock=False):
     return row
 
 
-@router.get("/profile")
+@router.get("/profile", response_model=ProfileResponse)
 def get_profile(uid: User, db: DB):
     return profile_for(db, uid)
 
 
-@router.put("/profile")
+@router.put("/profile", response_model=ProfileResponse)
 def put_profile(body: Profile, uid: User, db: DB):
     return save(db, uid, body)

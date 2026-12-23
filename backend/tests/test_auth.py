@@ -36,6 +36,11 @@ def test_auth_provider(client, monkeypatch):
     uid = str(uuid4())
 
     def provider(method, url, **kwargs):
+        if url.endswith("/signup") and "data" in kwargs["json"]:
+            assert kwargs["json"]["data"] == {
+                "name": "Test User",
+                "phone": "+919000000001",
+            }
         if url.endswith("/user"):
             assert kwargs["headers"]["Authorization"] == "Bearer " + token
             return httpx.Response(200, json={"id": uid})
@@ -46,6 +51,11 @@ def test_auth_provider(client, monkeypatch):
     monkeypatch.setattr(httpx, "request", provider)
     data = {"email": "test@example.org", "password": "test-only"}
     assert client.post("/api/auth/signup", json=data).json()["confirmation_required"]
+    full = data | {"name": " Test User ", "phone": "+919000000001"}
+    assert client.post("/api/auth/signup", json=full).json()["confirmation_required"]
+    assert (
+        client.post("/api/auth/signup", json=full | {"phone": "abc"}).status_code == 422
+    )
     t = client.post("/api/auth/login", json=data).json()["access_token"]
     headers = {"Authorization": "Bearer " + t}
     assert client.get("/api/profile", headers=headers).status_code == 409

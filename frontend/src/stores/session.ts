@@ -1,6 +1,7 @@
+import { readEvents } from "@/api/sse";
 import { create } from "zustand";
 import type { Cart, Order, Preview, Dish } from "@/types/commerce";
-import { api, request, check, problem } from "@/services/api";
+import { api, request, check, problem } from "@/api/client";
 
 type Turn = {
   role: "assistant" | "user";
@@ -45,36 +46,6 @@ export function startOver() {
   if (useSession.getState().busy) return;
   sessionStorage.removeItem("conversation");
   set({ conversation: undefined, turns: [], error: "" });
-}
-export async function readEvents(
-  stream: ReadableStream<Uint8Array>,
-  handle: (event: string, data: string) => void,
-) {
-  const reader = stream.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    const packets = buffer.split(/\r?\n\r?\n/);
-    buffer = packets.pop() || "";
-    for (const packet of packets) {
-      const rows = packet.split(/\r?\n/);
-      const event = rows
-        .find((r) => r.startsWith("event:"))
-        ?.slice(6)
-        .trim();
-      if (event)
-        handle(
-          event,
-          rows
-            .filter((r) => r.startsWith("data:"))
-            .map((r) => r.slice(5))
-            .join("\n"),
-        );
-    }
-  }
 }
 export async function send(raw: string) {
   const text = raw.trim(),

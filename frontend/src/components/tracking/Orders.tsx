@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { Check, Circle, ChevronRight, ReceiptText, Truck } from "lucide-react";
 import { Sheet } from "../ui/Sheet";
-import { api, check, problem, request } from "@/services/api";
-import { useSession, readEvents } from "@/stores/session";
+import { api, check, problem, request } from "@/api/client";
+import { readEvents } from "@/api/sse";
+import { useSession } from "@/stores/session";
 import type { Order } from "@/types/commerce";
 import { motion } from "framer-motion";
 

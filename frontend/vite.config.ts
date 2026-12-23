@@ -1,12 +1,22 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  server: { strictPort: true },
+  server: {
+    strictPort: true,
+    proxy: {
+      "/api": {
+        target:
+          loadEnv(mode, process.cwd(), "VITE_API_URL").VITE_API_URL ||
+          "http://127.0.0.1:8000",
+        changeOrigin: true,
+      },
+    },
+  },
   build: {
     rolldownOptions: {
       output: {
@@ -22,4 +32,4 @@ export default defineConfig({
       },
     },
   },
-});
+}));

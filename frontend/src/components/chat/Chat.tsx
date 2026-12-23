@@ -20,7 +20,8 @@ import { lazy, Suspense } from "react";
 const ChatStatus = lazy(() =>
   import("../tracking/Orders").then((m) => ({ default: m.ChatStatus })),
 );
-import { useAccount, diets } from "@/services/api";
+import { diets } from "@/api/profile";
+import { useProfile } from "@/hooks/useProfile";
 import { send, startOver, useSession } from "@/stores/session";
 import type { Preview } from "@/types/commerce";
 import "./chat.css";
@@ -98,7 +99,7 @@ export function Chat({
   openCart: () => void;
 }) {
   const { turns, busy, latest, cart } = useSession(),
-    { profile } = useAccount();
+    { profile } = useProfile();
   const [value, type] = useState("");
   const top = useRef<HTMLDivElement>(null),
     field = useRef<HTMLTextAreaElement>(null);

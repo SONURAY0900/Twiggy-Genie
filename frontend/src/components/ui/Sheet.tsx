@@ -6,17 +6,19 @@ export function Sheet({
   children,
   close,
   wide = false,
+  dismissible = true,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   wide?: boolean;
+  dismissible?: boolean;
 }) {
   return (
     <Dialog.Root
       open
       onOpenChange={(v) => {
-        if (!v) close();
+        if (!v && dismissible) close();
       }}
     >
       <Dialog.Portal>
@@ -27,9 +29,11 @@ export function Sheet({
         >
           <div className="row between mb-5">
             <Dialog.Title>{title}</Dialog.Title>
-            <Dialog.Close className="icon" aria-label="Close">
-              <X size={19} />
-            </Dialog.Close>
+            {dismissible && (
+              <Dialog.Close className="icon" aria-label="Close">
+                <X size={19} />
+              </Dialog.Close>
+            )}
           </div>
           {children}
         </Dialog.Content>

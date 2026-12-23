@@ -3,7 +3,7 @@ import { Minus, Plus, ShoppingBag, Trash2, CheckCircle2 } from "lucide-react";
 import { Sheet } from "../ui/Sheet";
 import { Summary } from "../chat/Chat";
 import { useSession, refreshCart } from "@/stores/session";
-import { api, problem } from "@/services/api";
+import { api, problem } from "@/api/client";
 import type { Cart, Order, Preview } from "@/types/commerce";
 
 export function Basket({
