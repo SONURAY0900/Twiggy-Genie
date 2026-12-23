@@ -13,7 +13,7 @@ from starlette.concurrency import run_in_threadpool
 
 from app.agent.client import commerce
 from app.agent.graph import turn
-from app.agent.memory import begin_turn, finish_turn, history
+from app.agent.memory import begin_turn, finish_turn, history, thread_history
 from app.api.auth import User, profile_for
 from app.core.db import DB, transaction
 
@@ -46,7 +46,9 @@ class ChatConfirmation(BaseModel):
 
 
 @router.get("/chat/{conversation_id}")
-def messages(conversation_id: UUID, uid: User, db: DB):
+def messages(conversation_id: UUID, uid: User, db: DB, rich: bool = False):
+    if rich:
+        return thread_history(db, uid, conversation_id)
     return history(db, uid, conversation_id)
 
 
@@ -84,6 +86,7 @@ def run_turn(request, uid, db, thread_id, message, modern, approval=None):
         events = asyncio.Queue()
         usage = {}
         preview = {}
+        display = {"tools": []}
 
         def emit(kind, payload):
             if kind == "model_usage":
@@ -98,8 +101,16 @@ def run_turn(request, uid, db, thread_id, message, modern, approval=None):
                     kind, payload = "cart", {"cart": payload}
                 elif kind == "tool_started":
                     kind = "tool_start"
+                    display["tools"].append(dict(payload))
                 elif kind == "tool_completed":
                     kind = "tool_end"
+                    display["tools"][-1].update(payload)
+                elif kind in ("order", "suggestions"):
+                    if kind == "order":
+                        payload = {
+                            k: v for k, v in payload.items() if k != "confirmation_id"
+                        }
+                    display[kind] = payload
             events.put_nowait(
                 {
                     "event": kind,
@@ -115,6 +126,8 @@ def run_turn(request, uid, db, thread_id, message, modern, approval=None):
                 ):
                     result = await turn(tools, emit, message, memo)
                 memory = result["memory"]
+                if modern:
+                    memory["display"] = display
                 pending = memory.get("pending")
                 if modern and pending:
                     # The browser gets a one-stage handle, never the checkout credential.
@@ -166,6 +179,20 @@ def run_turn(request, uid, db, thread_id, message, modern, approval=None):
                         "usage": usage,
                     },
                 )
+            except asyncio.CancelledError:
+                # A disconnected client must not strand the thread in its busy lease.
+                try:
+                    await run_in_threadpool(
+                        persist,
+                        "Reply interrupted. Check your cart and orders before retrying.",
+                        {},
+                    )
+                except Exception as failure:  # noqa: BLE001
+                    logger.info(
+                        "Interrupted turn already closed or unavailable (%s)",
+                        type(failure).__name__,
+                    )
+                raise
             except Exception as exc:  # noqa: BLE001 - keep provider errors out of SSE
                 logger.warning("Genie turn failed (%s)", type(exc).__name__)
                 text = "Unable to finish this request. Check your cart or order status before retrying."

@@ -34,6 +34,11 @@ def test_thread_confirmation(client, monkeypatch):
     assert stream["tool_end"]["summary"] and "args" in stream["tool_start"]
     assert len([e for e, _ in data if e == "token"]) > 1
     p = stream["preview"]
+    url = "/api/chat/" + tid + "?rich=true"
+    assert client.get(url, headers=b).status_code == 404
+    restored = client.get(url, headers=a).json()[-1]
+    assert restored["preview"] == p and restored["tools"][-1]["ok"]
+    assert "pending" not in restored
     assert p["high_value"] and not p["second"] and p["eta"] > 0
     body = {
         "thread_id": tid,
@@ -49,6 +54,8 @@ def test_thread_confirmation(client, monkeypatch):
     assert approve(body | {"confirmation_id": str(uuid4())}).status_code == 409
     first = dict(events(approve(body)))
     assert first["preview"]["second"] and "order" not in first
+    history = client.get(url, headers=a).json()
+    assert history[-1]["preview"]["second"] and "preview" not in history[1]
     assert approve(body).status_code == 409
     second = body | {
         "confirmation_id": first["preview"]["confirmation_id"],
@@ -56,6 +63,9 @@ def test_thread_confirmation(client, monkeypatch):
     }
     placed = dict(events(approve(second)))
     assert placed["order"]["status"] == "PLACED"
+    history = client.get(url, headers=a).json()
+    assert history[-1]["order"] == placed["order"]
+    assert "confirmation_id" not in str(history)
     assert "confirmation_id" not in placed["tool_start"]["args"]
     assert not placed["cart"]["cart"]["items"]
     assert approve(second).status_code == 409

@@ -1847,7 +1847,9 @@ export interface operations {
     };
     messages_api_chat__conversation_id__get: {
         parameters: {
-            query?: never;
+            query?: {
+                rich?: boolean;
+            };
             header?: never;
             path: {
                 conversation_id: string;

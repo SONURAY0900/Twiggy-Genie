@@ -52,6 +52,7 @@ def begin_turn(db, uid, cid: UUID | None, message, *, approval=None, create=Fals
     owned(db, uid, cid, lock=True)
     last = latest(db, cid)
     memory = json.loads(last["content"]) if last else {}
+    memory.pop("display", None)
     if memory.get("busy"):
         if last["active"]:
             raise HTTPException(409, "A reply is already in progress")
@@ -91,3 +92,38 @@ def history(db, uid, cid):
         cid=cid,
     ).all()
     return rows[::-1]
+
+
+def thread_history(db, uid, cid):
+    """Pair assistant text with its following checkpoint, exposing only UI fields."""
+    owned(db, uid, cid)
+    rows = query(
+        db,
+        """SELECT role,content,created_at,following FROM (
+        SELECT id,role,content,created_at,
+        lead(CASE WHEN role='system' THEN content END) OVER (ORDER BY id) AS following
+        FROM twiggy.messages WHERE conversation_id=:cid
+    ) m WHERE role IN ('user','assistant') ORDER BY id DESC LIMIT 100""",
+        cid=cid,
+    ).all()
+    result = []
+    for index, row in enumerate(rows):
+        item = {k: row[k] for k in ("role", "content", "created_at")}
+        if row["role"] == "assistant" and row["following"]:
+            memo = json.loads(row["following"])
+            display = memo.get("display", {})
+            for field in ("tools", "suggestions", "order"):
+                if field in display:
+                    item[field] = display[field]
+            action = memo.get("action")
+            if index == 0 and action and memo.get("pending"):
+                if "preview" in action:
+                    item["preview"] = {
+                        **action["preview"],
+                        "confirmation_id": action["confirmation_id"],
+                        "second": action["second"],
+                    }
+                elif "cancel_order_id" in action:
+                    item["cancel_request"] = action
+        result.append(item)
+    return result[::-1]
