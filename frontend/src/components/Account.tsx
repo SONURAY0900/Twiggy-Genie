@@ -1,34 +1,34 @@
-import { useState } from "react";
-import { LocateFixed } from "lucide-react";
+import { lazy, Suspense, useState } from "react";
+import { useAddress } from "@/hooks/useAddress";
+import { refreshCart, startOver, useSession } from "@/stores/session";
 import { Sheet } from "./ui/Sheet";
 import { problem } from "@/api/client";
-import { cities, diets, saveProfile, type Profile } from "@/api/profile";
+import { diets, saveProfile, type Profile } from "@/api/profile";
 import { useAuth, signOut, queryClient } from "@/store/auth";
 import { useProfile } from "@/hooks/useProfile";
+const AddressPicker = lazy(() =>
+  import("./map/AddressPicker").then((m) => ({ default: m.AddressPicker })),
+);
 export function Account({ close }: { close: () => void }) {
   const { profile, setup, key } = useProfile();
   const email = useAuth((s) => s.email);
   const [p, set] = useState(profile);
   const [busy, wait] = useState(false);
   const [error, report] = useState("");
-  function locate() {
-    if (!navigator.geolocation)
-      return report("Location unavailable. Enter your coordinates below.");
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        set((old) => ({ ...old, lat: coords.latitude, lng: coords.longitude }));
-        report("");
-      },
-      () => report("Location unavailable. Enter your coordinates below."),
-      { timeout: 10000 },
-    );
-  }
+
+  const [editing, toggle] = useState(setup);
+  const delivery = useAddress(setup ? undefined : profile);
+  const sending = useSession((s) => s.busy);
+  const changedCity =
+    editing && !setup && delivery.city && delivery.city !== profile.city;
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy || sending) return;
     wait(true);
     report("");
     try {
-      const { city, address, budget, lat, lng, diet, allergens } = p;
+      const { budget, diet, allergens } = p;
+      const { city, address, lat, lng } = editing ? delivery.payload() : p;
       const saved = await saveProfile({
         city,
         address,
@@ -39,6 +39,8 @@ export function Account({ close }: { close: () => void }) {
         allergens,
       });
       queryClient.setQueryData(key, saved);
+      if (changedCity) startOver();
+      if (!setup) void refreshCart();
       close();
     } catch (err) {
       report(problem(err));
@@ -49,64 +51,35 @@ export function Account({ close }: { close: () => void }) {
   return (
     <Sheet
       close={close}
+      wide={editing}
       dismissible={!setup}
       title={setup ? "Set up your profile" : "Delivery & preferences"}
     >
       <form className="stack" onSubmit={save}>
         <p className="muted">{email}</p>
-        <label>
-          Delivery city
-          <select
-            value={p.city}
-            onChange={(e) => {
-              const city = e.target.value;
-              set({
-                ...p,
-                city,
-                address: city + " city centre",
-                lat: cities[city][0],
-                lng: cities[city][1],
-              });
-            }}
-          >
-            {Object.keys(cities).map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Delivery address
-          <input
-            required
-            maxLength={500}
-            value={p.address}
-            onChange={(e) => set({ ...p, address: e.target.value })}
-          />
-        </label>
-        <details>
-          <summary>Delivery coordinates</summary>
-          <p className="muted my-2">
-            ETAs use city-centre coordinates until updated.
-          </p>
-          <button type="button" className="row textlink" onClick={locate}>
-            <LocateFixed size={16} />
-            Use current location
-          </button>
-          <div className="pair mt-2">
-            {(["lat", "lng"] as const).map((k) => (
-              <label key={k}>
-                {k === "lat" ? "Latitude" : "Longitude"}
-                <input
-                  required
-                  type="number"
-                  value={p[k]}
-                  step="any"
-                  onChange={(e) => set({ ...p, [k]: Number(e.target.value) })}
-                />
-              </label>
-            ))}
+
+        {editing ? (
+          <Suspense fallback={<p role="status">Loading map…</p>}>
+            <AddressPicker state={delivery} />
+          </Suspense>
+        ) : (
+          <div>
+            <p className="whitespace-pre-line">{profile.address}</p>
+            <button
+              type="button"
+              className="textlink"
+              onClick={() => toggle(true)}
+            >
+              Change address
+            </button>
           </div>
-        </details>
+        )}
+        {changedCity && (
+          <p role="status" className="error">
+            Switching to {delivery.city} clears your cart and starts a new chat
+            when you save.
+          </p>
+        )}
         <div className="pair">
           <label>
             Diet
@@ -166,7 +139,10 @@ export function Account({ close }: { close: () => void }) {
             ))}
           </div>
         </fieldset>
-        <button className="cta" disabled={busy}>
+        <button
+          className="cta"
+          disabled={busy || sending || (editing && !delivery.complete)}
+        >
           Save preferences
         </button>
         <button

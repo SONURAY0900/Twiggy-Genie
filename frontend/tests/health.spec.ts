@@ -27,7 +27,12 @@ test("API health and profile preferences", async ({ page, request }) => {
   ).toBe(401);
   await page.goto("/");
   await page.getByRole("button", { name: "Bengaluru" }).click();
+  await page.route("**/api/geo/serviceability?*", (r) =>
+    r.fulfill({ json: { city: "Pune" } }),
+  );
+  await page.getByText("Change address").click();
   await page.getByLabel("Delivery city").selectOption("Pune");
+  await expect(page.getByText(/Switching to Pune/)).toBeVisible();
   await page.getByRole("button", { name: "peanut" }).click();
   await expect(page.getByRole("button", { name: "peanut" })).toHaveAttribute(
     "aria-pressed",
