@@ -88,3 +88,23 @@ test("menu guardrails, quantity and restaurant replacement", async ({
   await expect(page.getByText("Restaurant closed").first()).toBeVisible();
   await expect(page.locator(".addDish:enabled")).toHaveCount(0);
 });
+
+test("cart panel syncs edits across desktop, mobile and reload", async ({
+  page,
+}) => {
+  await page.goto("/restaurants/R001");
+  await page.locator(".addDish:enabled").first().click();
+  const cart = page.getByRole("complementary", { name: "Shopping cart" });
+  await cart.getByRole("button", { name: /Add another/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Cart, 2 items" }),
+  ).toBeVisible();
+  await page.goto("/");
+  await expect(cart.getByText("2", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.getByRole("button", { name: /2 items .*View cart/ }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByRole("button", { name: /Reduce cart/ }).click();
+  await sheet.getByRole("button", { name: /Remove from cart/ }).click();
+  await expect(sheet.getByText("Your cart is empty")).toBeVisible();
+});

@@ -4,7 +4,13 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { browseParams, menu, type MenuDish } from "@/api/restaurants";
 import { changeCart } from "@/api/cart";
-import { useCart, refreshCart, updateCart } from "@/hooks/useCart";
+import {
+  useCartBusy,
+  cartMutation,
+  useCart,
+  refreshCart,
+  updateCart,
+} from "@/hooks/useCart";
 import { useProfile } from "@/hooks/useProfile";
 import { useSession } from "@/stores/session";
 import { DishCard } from "@/components/food/DishCard";
@@ -36,6 +42,7 @@ export function Restaurant() {
     return () => clearTimeout(timer);
   }, [notice]);
   const edit = useMutation({
+    mutationKey: cartMutation,
     mutationFn: changeCart,
     onSuccess: (next) => {
       updateCart(next);
@@ -46,7 +53,7 @@ export function Restaurant() {
     onError: () => refreshCart(),
     onSettled: () => ask(undefined),
   });
-  const busy = chatBusy || edit.isPending || !cart || !!cartError;
+  const busy = useCartBusy() || chatBusy || !cart || !!cartError;
   function change(dish: MenuDish, quantity: number, current: number) {
     if (!cart || busy) return;
     if (cart.restaurant_id && cart.restaurant_id !== id) {

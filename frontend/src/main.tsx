@@ -1,3 +1,4 @@
+import { CartDrawer } from "./components/food/CartDrawer";
 import { createRoot } from "react-dom/client";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Home } from "./pages/Home";
@@ -23,6 +24,7 @@ import "@fontsource-variable/dm-sans";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./index.css";
 import "./pages/market.css";
+import "./components/food/cart.css";
 function App() {
   const go = useNavigate();
   useEffect(() => {
@@ -35,20 +37,23 @@ function App() {
   return (
     <Suspense fallback={<p className="p-8">Loading Twiggy Genie…</p>}>
       <Navbar open={open} count={count} />
-      <main className="shell">
-        <Routes>
-          <Route path="restaurants/:id" element={<Restaurant />} />
-          <Route index element={<Home preferences={preferences} />} />
-          <Route
-            path="genie"
-            element={
-              <Chat preferences={preferences} openCart={() => open("cart")} />
-            }
-          />
-          <Route path="orders" element={<Orders />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
+      <div className="cartLayout">
+        <main className="shell">
+          <Routes>
+            <Route path="restaurants/:id" element={<Restaurant />} />
+            <Route index element={<Home preferences={preferences} />} />
+            <Route
+              path="genie"
+              element={
+                <Chat preferences={preferences} openCart={() => open("cart")} />
+              }
+            />
+            <Route path="orders" element={<Orders />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+        <CartDrawer open={() => open("cart")} />
+      </div>
       {panel === "cart" && (
         <Basket
           close={() => open("")}
