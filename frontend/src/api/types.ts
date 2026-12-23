@@ -394,6 +394,11 @@ export interface components {
              */
             password: string;
         };
+        /** DeliveryRoute */
+        DeliveryRoute: {
+            restaurant: components["schemas"]["Pin"];
+            home: components["schemas"]["Pin"];
+        };
         /** EvalProfile */
         EvalProfile: {
             /**
@@ -446,6 +451,120 @@ export interface components {
             conversation_id?: string | null;
             /** Message */
             message: string;
+        };
+        /** Milestone */
+        Milestone: {
+            /** Status */
+            status: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+        };
+        /** OrderDetails */
+        OrderDetails: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Restaurant Id */
+            restaurant_id: string;
+            /** Restaurant Name */
+            restaurant_name: string;
+            /** Status */
+            status: string;
+            /** Total */
+            total: number;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /** Eta Minutes */
+            eta_minutes: number;
+            /**
+             * Estimated Delivery
+             * Format: date-time
+             */
+            estimated_delivery: string;
+            /**
+             * Eta Start
+             * Format: date-time
+             */
+            eta_start: string;
+            /**
+             * Eta End
+             * Format: date-time
+             */
+            eta_end: string;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /** Item Count */
+            item_count: number;
+            /** Address */
+            address: string;
+            route: components["schemas"]["DeliveryRoute"] | null;
+            /** Items */
+            items: components["schemas"]["PurchasedItem"][];
+            /** History */
+            history: components["schemas"]["Milestone"][];
+        };
+        /** OrderSummary */
+        OrderSummary: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Restaurant Id */
+            restaurant_id: string;
+            /** Restaurant Name */
+            restaurant_name: string;
+            /** Status */
+            status: string;
+            /** Total */
+            total: number;
+            /**
+             * Placed At
+             * Format: date-time
+             */
+            placed_at: string;
+            /** Eta Minutes */
+            eta_minutes: number;
+            /**
+             * Estimated Delivery
+             * Format: date-time
+             */
+            estimated_delivery: string;
+            /**
+             * Eta Start
+             * Format: date-time
+             */
+            eta_start: string;
+            /**
+             * Eta End
+             * Format: date-time
+             */
+            eta_end: string;
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /** Item Count */
+            item_count: number;
+        };
+        /** Pin */
+        Pin: {
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
         };
         /** Place */
         Place: {
@@ -502,6 +621,17 @@ export interface components {
             user_id: string;
         } & {
             [key: string]: unknown;
+        };
+        /** PurchasedItem */
+        PurchasedItem: {
+            /** Dish Id */
+            dish_id: string;
+            /** Name */
+            name: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Price Paise */
+            unit_price_paise: number;
         };
         /** Quantity */
         Quantity: {
@@ -636,7 +766,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OrderSummary"][];
                 };
             };
             /** @description Validation Error */
@@ -700,7 +830,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OrderDetails"];
                 };
             };
             /** @description Validation Error */
@@ -731,7 +861,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OrderDetails"];
                 };
             };
             /** @description Validation Error */

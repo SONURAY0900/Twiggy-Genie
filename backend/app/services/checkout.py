@@ -80,12 +80,24 @@ def place(db, uid, request):
         }
     if high != request.second_approval:
         raise HTTPException(409, "Wrong approval stage")
+    # Record the delivery endpoints only after the original preview was verified.
+    origin = query(
+        db,
+        "SELECT lat,lng FROM twiggy.restaurants WHERE id=:rid",
+        rid=cart["restaurant_id"],
+    ).one()
+    route = {
+        "restaurant": dict(origin),
+        "home": {"lat": profile["lat"], "lng": profile["lng"]},
+    }
     consumed = query(
         db,
-        """UPDATE twiggy.order_confirmations SET used_at=clock_timestamp(), approvals=:count
+        """UPDATE twiggy.order_confirmations SET used_at=clock_timestamp(), approvals=:count,
+        preview_snapshot=CAST(:receipt AS jsonb)
         WHERE id=:id AND used_at IS NULL AND expires_at>clock_timestamp() RETURNING id""",
         id=cid,
         count=2 if high else 1,
+        receipt=json.dumps({**view, "route": route}),
     ).first()
     if not consumed:
         raise HTTPException(409, "Confirmation expired")

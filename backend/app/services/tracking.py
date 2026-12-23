@@ -3,7 +3,7 @@ from datetime import timedelta
 from fastapi import HTTPException
 
 from app.core.db import query
-from app.guardrails.catalogue import display_name
+from app.guardrails.catalogue import display_name, reference
 
 # Simulated milestones as fractions of the original delivery estimate.
 STAGES = (
@@ -42,8 +42,9 @@ def advance(db, order, now):
     return status
 
 
-def read_orders(db, uid, oid=None, cancel=False, limit=20, offset=0):
-    sql = "SELECT * FROM twiggy.orders WHERE user_id=:uid"
+def read_orders(db, uid, oid=None, cancel=False, limit=20, offset=0, delivery=False):
+    sql = """SELECT o.*, (SELECT sum(quantity) FROM twiggy.order_items WHERE order_id=o.id) AS item_count
+    FROM twiggy.orders o WHERE user_id=:uid"""
     if oid:
         sql += " AND id=:oid"
     rows = query(
@@ -73,6 +74,8 @@ def read_orders(db, uid, oid=None, cancel=False, limit=20, offset=0):
                 oid=oid,
                 now=now,
             )
+        eta = row["placed_at"] + timedelta(minutes=row["eta_minutes"])
+        margin = timedelta(minutes=max(1, round(row["eta_minutes"] * 0.1)))
         results.append(
             {
                 "order_id": row["id"],
@@ -81,12 +84,25 @@ def read_orders(db, uid, oid=None, cancel=False, limit=20, offset=0):
                 "total": row["total_paise"] / 100,
                 "placed_at": row["placed_at"],
                 "eta_minutes": row["eta_minutes"],
-                "estimated_delivery": row["placed_at"]
-                + timedelta(minutes=row["eta_minutes"]),
+                "estimated_delivery": eta,
+                "eta_start": eta - margin,
+                "eta_end": eta + margin,
+                "server_time": now,
+                "restaurant_name": reference()[0].get(
+                    row["restaurant_id"], ("Restaurant",)
+                )[0],
+                "item_count": row["item_count"],
             }
         )
     if not oid:
         return results
+    if delivery:
+        results[0]["route"] = query(
+            db,
+            "SELECT preview_snapshot->'route' AS route FROM twiggy.order_confirmations WHERE id=:cid AND user_id=:uid",
+            cid=rows[0]["confirmation_id"],
+            uid=uid,
+        ).one()["route"]
     return {
         **results[0],
         "address": rows[0]["address"],
