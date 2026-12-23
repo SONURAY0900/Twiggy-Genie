@@ -11,7 +11,7 @@ const Tracking = lazy(() =>
   import("./pages/Tracking").then((m) => ({ default: m.Tracking })),
 );
 const Orders = lazy(() =>
-  import("./components/tracking/Orders").then((m) => ({ default: m.Orders })),
+  import("./pages/Orders").then((m) => ({ default: m.Orders })),
 );
 import { Checkout } from "./pages/Checkout";
 import { Sheet } from "./components/ui/Sheet";

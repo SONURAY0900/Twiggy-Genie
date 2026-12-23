@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, MapPin } from "lucide-react";
 import { useOrderStream } from "@/hooks/useOrderStream";
@@ -13,9 +13,13 @@ import "./tracking.css";
 
 export function Tracking() {
   const { id = "" } = useParams();
+  const page = useLocation().state?.page;
   return (
     <section className="orderPage stack">
-      <Link className="textlink row w-fit" to="/orders">
+      <Link
+        className="textlink row w-fit"
+        to={page > 1 ? "/orders?page=" + page : "/orders"}
+      >
         <ArrowLeft size={16} />
         All orders
       </Link>

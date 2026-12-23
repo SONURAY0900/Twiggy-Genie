@@ -34,7 +34,7 @@ test("real guest order through Groq, MCP, tracking and cancellation", async ({
   await expect(page.getByText(/placed for/)).toBeVisible({ timeout: 15000 });
   await expect(basket).toHaveCount(0);
   await page.getByRole("button", { name: "Orders", exact: true }).click();
-  await page.getByText("Placed", { exact: true }).first().click();
+  await page.getByRole("link", { name: "Track order" }).first().click();
   await page.getByRole("button", { name: "Cancel order" }).click();
   await page.getByRole("button", { name: "Yes, cancel" }).click();
   await expect(page.getByRole("status")).toHaveText("Cancelled");

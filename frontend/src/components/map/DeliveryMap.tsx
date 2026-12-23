@@ -48,7 +48,10 @@ export function DeliveryMap({ order, now }: { order: Details; now: number }) {
   return (
     <div className="routeMap">
       <MapContainer
-        bounds={[[restaurant.lat, restaurant.lng],[home.lat,home.lng]]}
+        bounds={[
+          [restaurant.lat, restaurant.lng],
+          [home.lat, home.lng],
+        ]}
         boundsOptions={{ padding: [40, 44], maxZoom: 16 }}
         scrollWheelZoom={false}
         className="deliveryMap"
@@ -90,7 +93,7 @@ export function DeliveryMap({ order, now }: { order: Details; now: number }) {
         )}
       </MapContainer>
       <small>
-        R · Restaurant / H · Home / {" "}
+        R · Restaurant / H · Home /{" "}
         {order.status === "OUT_FOR_DELIVERY"
           ? "Simulated rider en route"
           : fraction === 1

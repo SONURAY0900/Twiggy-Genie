@@ -157,17 +157,23 @@ test("checkout invalidates a changed preview and places a single order", async (
   await expect(page.getByTitle("Simulated rider")).toBeVisible();
   await expect(page.getByRole("timer")).toContainText("min");
   for (const width of [1440, 360]) {
-    await page.setViewportSize({ width, height: 940 });
+    await page.setViewportSize({ width, height: width === 360 ? 1380 : 940 });
     await page
       .waitForFunction(
         () =>
           document.querySelectorAll(".deliveryMap .leaflet-tile-loaded")
-            .length > 0,
+            .length > 0 &&
+          document.querySelectorAll(".deliveryMap .leaflet-tile").length ===
+            document.querySelectorAll(".deliveryMap .leaflet-tile-loaded")
+              .length,
         undefined,
         { timeout: 5000 },
       )
       .catch(() => {});
-    await page.screenshot({ path: "test-results/track-" + width + ".jpg" });
+    await page.screenshot({
+      fullPage: true,
+      path: "test-results/track-" + width + ".jpg",
+    });
     expect(
       await page.evaluate(() => document.body.scrollWidth),
     ).toBeLessThanOrEqual(width);

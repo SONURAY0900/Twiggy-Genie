@@ -19,7 +19,7 @@ import {
 import { Genie } from "../Brand";
 import { lazy, Suspense } from "react";
 const ChatStatus = lazy(() =>
-  import("../tracking/Orders").then((m) => ({ default: m.ChatStatus })),
+  import("../order/ChatStatus").then((m) => ({ default: m.ChatStatus })),
 );
 import { diets } from "@/api/profile";
 import { useProfile } from "@/hooks/useProfile";

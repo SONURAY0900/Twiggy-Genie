@@ -33,3 +33,13 @@ export async function streamOrder(
     if (order.order_id === id) receive(order);
   });
 }
+
+export const pageSize = 10;
+export function historyPage(page: number, signal: AbortSignal) {
+  return api<Summary[]>(
+    "/orders?limit=" + (pageSize + 1) + "&offset=" + (page - 1) * pageSize,
+    "GET",
+    undefined,
+    signal,
+  );
+}

@@ -194,7 +194,7 @@ test("live tracking and cancellation", async ({ page }) => {
   );
   await page.goto("/");
   await page.getByRole("button", { name: "Orders", exact: true }).click();
-  await page.getByText("Placed", { exact: true }).click();
+  await page.getByRole("link", { name: "Track order" }).click();
   await expect(page.getByRole("status")).toHaveText("Accepted");
   await page.getByRole("button", { name: "Cancel order" }).click();
   await page.getByRole("button", { name: "Yes, cancel" }).click();
@@ -288,4 +288,46 @@ test("tracking reconnects and removes cancellation once preparing", async ({
     0,
   );
   expect(connections).toBeGreaterThanOrEqual(2);
+});
+
+test("history handles refresh errors and preserves pagination after viewing a receipt", async ({
+  page,
+}) => {
+  let fail = true;
+  const orders = Array.from({ length: 11 }, (_, i) => ({
+    order_id: "past" + i,
+    restaurant_name: "Cafe " + i,
+    placed_at: new Date().toISOString(),
+    status: "DELIVERED",
+    total: 200,
+    item_count: 1,
+  }));
+  await page.route("**/api/orders?*", (r) => {
+    if (fail) {
+      fail = false;
+      return r.fulfill({
+        status: 503,
+        json: { message: "History unavailable" },
+      });
+    }
+    return r.fulfill({
+      json: orders.slice(
+        Number(new URL(r.request().url()).searchParams.get("offset")),
+      ),
+    });
+  });
+  await page.route("**/api/orders/past10", (r) =>
+    r.fulfill({ json: orders[10] }),
+  );
+  await page.goto("/orders");
+  await expect(page.getByText("History unavailable")).toBeVisible();
+  await page.getByRole("button", { name: "Retry" }).click();
+  await page.getByText("Older orders").click();
+  await expect(page.getByText("Cafe 10")).toBeVisible();
+  await page.getByText("View receipt").click();
+  await expect(page.getByRole("status")).toHaveText("Delivered");
+  await page.getByText("All orders").click();
+  await expect(page).toHaveURL(/page=2/);
+  await page.getByText("Newer orders").click();
+  await expect(page.getByText("Cafe 0")).toBeVisible();
 });

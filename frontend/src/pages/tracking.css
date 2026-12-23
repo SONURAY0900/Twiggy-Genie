@@ -129,3 +129,23 @@ html[data-theme="dark"] .orderPage .textlink {
     font-size: 20px;
   }
 }
+
+.historyEntry {
+  display: grid;
+  gap: 10px;
+}
+.historyEntry .billHeading {
+  margin-top: 6px;
+  padding-top: 14px;
+}
+.historyStatus {
+  background: var(--paper);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 30px;
+}
+.inTransit {
+  background: #ffeddd;
+  color: #a5330c;
+}
