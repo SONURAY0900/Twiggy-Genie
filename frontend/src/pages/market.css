@@ -272,3 +272,138 @@ html[data-theme="dark"] .sheet {
 .craving em {
   padding-left: 0.1em;
 }
+
+.menuHero,
+.dishCard {
+  background: white;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  display: flex;
+}
+.menuHero {
+  align-items: center;
+  gap: 28px;
+}
+.menuHero .cuisineArt {
+  width: 28%;
+}
+.menuHero h1 {
+  font-size: clamp(29px, 4vw, 46px);
+  margin-bottom: 8px;
+  letter-spacing: -0.045em;
+}
+.dishCard {
+  flex-direction: column;
+  gap: 7px;
+  padding: 21px;
+}
+.dishCard strong {
+  font-size: 20px;
+}
+.kind {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1c753f;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.kind:before {
+  content: "";
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid;
+  border-radius: 3px;
+  background: radial-gradient(currentColor 0 4px, transparent 4.5px);
+}
+.kind.nonveg,
+.restriction {
+  color: #b02c21;
+}
+.kind.egg {
+  color: #955800;
+}
+.restriction {
+  font-weight: 650;
+  font-size: 14px;
+  margin-top: 8px;
+}
+.stepper,
+.addDish {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #bb3a0b;
+  border: 1px solid #fac2a7;
+  background: #fff4eb;
+  border-radius: 14px;
+  min-width: 114px;
+  font-weight: 750;
+}
+.stepper button {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+}
+.stepper span {
+  min-width: 24px;
+  text-align: center;
+}
+.addDish:disabled {
+  cursor: not-allowed;
+  color: var(--muted);
+  opacity: 1;
+  background: var(--paper);
+  border-color: var(--line);
+}
+.cartToast,
+.menuProblem {
+  background: var(--ink);
+  color: var(--paper);
+  padding: 14px 20px;
+  border-radius: 18px;
+  z-index: 20;
+}
+.cartToast {
+  position: fixed;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.menuProblem {
+  position: sticky;
+  top: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--accent);
+}
+html[data-theme="dark"] .dishCard,
+html[data-theme="dark"] .menuHero {
+  background: #2b2725;
+}
+html[data-theme="dark"] .kind {
+  color: #8ce0ae;
+}
+html[data-theme="dark"] .kind.nonveg,
+html[data-theme="dark"] .restriction {
+  color: #ffa49b;
+}
+html[data-theme="dark"] .kind.egg {
+  color: #ffcb77;
+}
+@media (max-width: 640px) {
+  .menuHero {
+    display: block;
+  }
+  .menuHero .cuisineArt {
+    width: 100%;
+    height: 125px;
+  }
+  .menuHero > div {
+    padding: 18px;
+  }
+}

@@ -1,3 +1,4 @@
+import { useCart } from "@/hooks/useCart";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
@@ -98,7 +99,8 @@ export function Chat({
   preferences: () => void;
   openCart: () => void;
 }) {
-  const { turns, busy, latest, cart } = useSession(),
+  const { data: cart } = useCart();
+  const { turns, busy, latest } = useSession(),
     { profile } = useProfile();
   const [value, type] = useState("");
   const top = useRef<HTMLDivElement>(null),

@@ -1,16 +1,13 @@
-import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { restaurants, browseParams, type Listing } from "@/api/restaurants";
+import { restaurants, browseParams } from "@/api/restaurants";
 import { useProfile } from "@/hooks/useProfile";
 import { diets } from "@/api/profile";
 import { RestaurantCard } from "@/components/food/RestaurantCard";
 import { ResultsState } from "@/components/food/ResultsState";
 import { Filters } from "@/components/food/Filters";
-import { Menu } from "@/components/restaurant/Explore";
 export function Home({ preferences }: { preferences: () => void }) {
   const { profile } = useProfile();
-  const [current, show] = useState<Listing>();
   const [params, reset] = useSearchParams();
   const query = browseParams(params);
   const { data, error, refetch } = useQuery({
@@ -58,17 +55,10 @@ export function Home({ preferences }: { preferences: () => void }) {
             <RestaurantCard
               key={item.id}
               item={item}
-              select={() => show(item)}
+              search={params.toString()}
             />
           ))}
         </div>
-      )}
-      {current && (
-        <Menu
-          restaurant={current}
-          params={query.replace("browse=true", "browse=false")}
-          close={() => show(undefined)}
-        />
       )}
     </section>
   );

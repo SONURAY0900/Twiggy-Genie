@@ -2,6 +2,14 @@
 
 Phase 8 integrates the React ordering interface, FastAPI, MCP and LangGraph. The diagram shows the intended Render deployment. The integrated app has been tested locally.
 
+## Home and restaurant menus
+
+React Router keeps search, cuisine, price, rating, delivery time and sort in the URL. TanStack Query keys catalogue responses by profile and filters. The API computes matches and delivery estimates. The browser sorts the matching restaurants with open ones first. A menu can expand from matching dishes to the full selection while retaining the original search for the return trip.
+
+The authenticated catalogue accepts `browse=true` to include closed restaurants and supply a disabled reason for restricted menu items. Genie and MCP retain the default filtering. The cart service independently checks each addition. The menu, basket and streamed chat updates share a per-user cart cache.
+
+After explicit approval, `POST /api/cart/replace` checks the cart version under the same profile and cart locks used for checkout. It removes the old lines and validates the new dish inside one transaction. The spending limit survives a switch. A failed check rolls back the change, and a successful switch advances the version so previous previews become stale.
+
 ## System boundaries
 
 ```mermaid

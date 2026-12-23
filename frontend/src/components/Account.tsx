@@ -1,6 +1,7 @@
+import { refreshCart } from "@/hooks/useCart";
 import { lazy, Suspense, useState } from "react";
 import { useAddress } from "@/hooks/useAddress";
-import { refreshCart, startOver, useSession } from "@/stores/session";
+import { startOver, useSession } from "@/stores/session";
 import { Sheet } from "./ui/Sheet";
 import { problem } from "@/api/client";
 import { diets, saveProfile, type Profile } from "@/api/profile";

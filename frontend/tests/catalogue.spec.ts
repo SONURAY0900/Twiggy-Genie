@@ -17,7 +17,7 @@ test("live restaurant filters survive a reload", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Closed", { exact: true }).first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  for (const width of [1440, 360]) {
+  for (const width of [1440, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
     await page.screenshot({ path: "test-results/browse-" + width + ".jpg" });
     expect(
@@ -34,4 +34,57 @@ test("live restaurant filters survive a reload", async ({ page }) => {
   await expect(page.locator(".listing").first()).toContainText("South Indian");
   await page.getByRole("button", { name: "Clear all" }).click();
   await expect(page.getByLabel("Search", { exact: true })).toHaveValue("");
+});
+
+test("menu guardrails, quantity and restaurant replacement", async ({
+  page,
+}) => {
+  await page.goto("/restaurants/R001");
+  await expect(page.getByText("Outside your diet").first()).toBeVisible();
+  await expect(
+    page
+      .locator(".dishCard")
+      .filter({ hasText: "Outside your diet" })
+      .first()
+      .getByRole("button"),
+  ).toBeDisabled();
+  const dosa = page
+    .getByRole("article", { name: "Mysore Masala Dosa", exact: true })
+    .first();
+  await expect(dosa.getByRole("button")).toBeEnabled();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1440, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.screenshot({ path: "test-results/menu-" + width + ".jpg" });
+    expect(
+      await page.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await dosa.getByRole("button").click();
+  await dosa.getByRole("button", { name: /Increase/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Cart, 2 items" }),
+  ).toBeVisible();
+  await dosa.getByRole("button", { name: /Decrease/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Cart, 1 items" }),
+  ).toBeVisible();
+  await page.goto("/restaurants/R007");
+  const add = page.locator(".addDish:enabled").first();
+  await add.click();
+  await page.getByText("Keep my cart").click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await add.click();
+  await expect(page.getByRole("dialog")).toContainText("Mysore Masala Dosa");
+  await page.getByRole("button", { name: /Replace cart/ }).click();
+  await expect(page.locator(".stepper")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".stepper")).toBeVisible();
+  await page.getByRole("button", { name: /Decrease/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Cart, 0 items" }),
+  ).toBeVisible();
+  await page.goto("/restaurants/R013");
+  await expect(page.getByText("Restaurant closed").first()).toBeVisible();
+  await expect(page.locator(".addDish:enabled")).toHaveCount(0);
 });

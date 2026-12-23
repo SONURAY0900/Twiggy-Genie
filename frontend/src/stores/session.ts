@@ -1,6 +1,7 @@
+import { refreshCart, updateCart } from "@/hooks/useCart";
 import { readEvents } from "@/api/sse";
 import { create } from "zustand";
-import type { Cart, Order, Preview, Dish } from "@/types/commerce";
+import type { Order, Preview, Dish } from "@/types/commerce";
 import { api, request, check, problem } from "@/api/client";
 
 type Turn = {
@@ -12,7 +13,6 @@ type Turn = {
   suggestions?: { restaurant: string; dishes: Dish[] };
 };
 type Session = {
-  cart?: Cart;
   conversation?: string;
   turns: Turn[];
   busy: boolean;
@@ -25,13 +25,6 @@ export const useSession = create<Session>(() => ({
   error: "",
 }));
 const set = useSession.setState;
-export async function refreshCart() {
-  try {
-    set({ cart: await api<Cart>("/cart"), error: "" });
-  } catch (e) {
-    set({ error: problem(e) });
-  }
-}
 export async function loadChat() {
   const cid = sessionStorage.getItem("conversation");
   if (!cid) return;
@@ -83,11 +76,11 @@ export async function send(raw: string) {
           break;
         }
         case "cart_updated":
-          set({ cart: v });
+          updateCart(v);
           break;
         case "preview":
           reply.preview = v;
-          set({ cart: v });
+          updateCart(v);
           break;
         case "order":
           reply.order = v;

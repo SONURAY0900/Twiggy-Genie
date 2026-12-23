@@ -4,12 +4,12 @@ Twiggy Genie is a React food ordering demo. Ask Genie for a meal in natural lang
 
 ![Twiggy Genie desktop home](docs/screenshots/home-1440.jpg)
 
-[View the phone layout](docs/screenshots/home-390.jpg)
+[View Home on mobile](docs/screenshots/home-390.jpg) · [Desktop menu](docs/screenshots/menu-1440.jpg) · [Mobile menu](docs/screenshots/menu-360.jpg)
 
 ## Try the app
 
 1. Visit /signup to register with your name, email, phone and password. Confirm your email if prompted. Sign in at /login and complete your delivery profile to unlock ordering.
-2. Try “Order one Mysore Masala Dosa under ₹500” in Bengaluru. Expand the tool calls to see what Genie checked. Or use Explore to filter menus and add dishes manually.
+2. On Home, search by restaurant, cuisine or dish. Open a restaurant to see matching dishes or choose **View full menu**. Use **Ask Genie** to try “Order one Mysore Masala Dosa under ₹500” in Bengaluru. Expand the tool calls to see what Genie checked.
 3. Check the quantity, address and total before confirming. Orders are simulated. No money changes hands and no food is dispatched. Open Orders to track progress or cancel while eligible.
 4. Sign out from Account. Automated evaluations use the separate /api/eval/token endpoint.
 
@@ -188,8 +188,10 @@ The [Render Blueprint](render.yaml) passed schema validation. Public deployment 
 3. Compare the assigned HTTPS origins to `FRONTEND_URL` and `VITE_API_URL`. If a service name changed, update the origins and rebuild. Set the Supabase Auth site URL and allowed email redirects to the actual frontend origin.
 4. Open a fresh browser session. Check /health, account sign-in, checkout, streamed order changes and /mcp with a bearer token. Free web services can take time to wake up. Check [Render limits](https://render.com/docs/free) before relying on the public link.
 
+Set `TWIGGY_MENU_TEST=1` with the disposable database configuration described above and run `npm.cmd test -- tests/catalogue.spec.ts` in frontend to verify search, menu restrictions, quantity updates and switching restaurants.
+
 ## AI usage log
 
-Codex helped implement the React interface, authentication forms, OpenAPI client types, browser tests and tracking stream. The cuisine images are AI-generated illustrations of food categories.
+Codex helped implement the React interface, authentication forms, OpenAPI client types, browser tests, tracking stream, Home search, restaurant menus and cart switching. The new cuisine placeholders use CSS gradients and Lucide icons.
 
 Codex assisted with dataset inspection, architecture planning, scaffolding, dependency setup, connectivity tests, database migration, catalogue import, authentication, commerce endpoints, MCP transport, tools, safety checks, the LangGraph agent, tests, the evaluation runner, dish matching fix and Render configuration.

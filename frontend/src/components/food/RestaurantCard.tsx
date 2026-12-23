@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import {
   Star,
   Clock3,
@@ -40,13 +41,16 @@ export function CuisineArt({ name }: { name: string }) {
 }
 export function RestaurantCard({
   item,
-  select,
+  search,
 }: {
   item: Listing;
-  select: () => void;
+  search: string;
 }) {
   return (
-    <button className="listing" onClick={select}>
+    <Link
+      className="listing"
+      to={{ pathname: "/restaurants/" + item.id, search }}
+    >
       <CuisineArt name={item.cuisine} />
       <span className="availability">
         {!item.is_open ? (
@@ -72,6 +76,6 @@ export function RestaurantCard({
         </span>
         {!item.is_open && <small>{item.eta_minutes} min when open</small>}
       </span>
-    </button>
+    </Link>
   );
 }

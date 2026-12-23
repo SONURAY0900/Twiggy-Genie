@@ -1,10 +1,12 @@
+import { useCart, refreshCart, updateCart } from "@/hooks/useCart";
+import { setQuantity } from "@/api/cart";
 import { useEffect, useState } from "react";
 import { Minus, Plus, ShoppingBag, Trash2, CheckCircle2 } from "lucide-react";
 import { Sheet } from "../ui/Sheet";
 import { Summary } from "../chat/Chat";
-import { useSession, refreshCart } from "@/stores/session";
+import { useSession } from "@/stores/session";
 import { api, problem } from "@/api/client";
-import type { Cart, Order, Preview } from "@/types/commerce";
+import type { Order, Preview } from "@/types/commerce";
 
 export function Basket({
   close,
@@ -13,7 +15,9 @@ export function Basket({
   close: () => void;
   browse: () => void;
 }) {
-  const { cart, busy, error } = useSession();
+  const { busy } = useSession();
+  const { data: cart, error: failure } = useCart();
+  const error = failure?.message;
   const [working, wait] = useState(false),
     [warning, report] = useState("");
   const [preview, review] = useState<Preview>(),
@@ -50,12 +54,7 @@ export function Basket({
   }
   function edit(id: string, n: number) {
     void run(async () => {
-      const cart = await api<Cart>(
-        "/cart/items/" + id,
-        n ? "PATCH" : "DELETE",
-        n ? { quantity: n } : undefined,
-      );
-      useSession.setState({ cart });
+      updateCart(await setQuantity(id, n));
     });
   }
   function checkout() {
@@ -76,7 +75,7 @@ export function Basket({
       }
       placedOrder(result);
       review(undefined);
-      useSession.setState({ latest: result, cart: undefined });
+      useSession.setState({ latest: result });
       await refreshCart();
     });
   }

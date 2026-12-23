@@ -1,6 +1,8 @@
 import { createRoot } from "react-dom/client";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Home } from "./pages/Home";
+import { Restaurant } from "./pages/Restaurant";
+import { useCart } from "./hooks/useCart";
 import { Navbar } from "./components/layout/Navbar";
 import { useNavigate, Navigate } from "react-router-dom";
 import { Account } from "./components/Account";
@@ -9,7 +11,7 @@ const Orders = lazy(() =>
 );
 import { Basket } from "./components/cart/Basket";
 import { Chat } from "./components/chat/Chat";
-import { loadChat, useSession, refreshCart } from "./stores/session";
+import { loadChat } from "./stores/session";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { queryClient } from "./store/auth";
@@ -24,11 +26,10 @@ import "./pages/market.css";
 function App() {
   const go = useNavigate();
   useEffect(() => {
-    void refreshCart();
     void loadChat();
   }, []);
   const [panel, open] = useState("");
-  const { cart } = useSession();
+  const { data: cart } = useCart();
   const count = cart?.items.reduce((n, item) => n + item.quantity, 0) || 0;
   const preferences = () => open("profile");
   return (
@@ -36,6 +37,7 @@ function App() {
       <Navbar open={open} count={count} />
       <main className="shell">
         <Routes>
+          <Route path="restaurants/:id" element={<Restaurant />} />
           <Route index element={<Home preferences={preferences} />} />
           <Route
             path="genie"
