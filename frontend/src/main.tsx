@@ -1,3 +1,4 @@
+import { Profile } from "./pages/Profile";
 import { CartDrawer, CartContents } from "./components/food/CartDrawer";
 import { createRoot } from "react-dom/client";
 import { lazy, Suspense, useState, useEffect } from "react";
@@ -55,6 +56,7 @@ function App() {
                 />
               }
             />
+            <Route path="profile" element={<Profile edit={preferences} />} />
             <Route index element={<Home preferences={preferences} />} />
             <Route
               path="genie"

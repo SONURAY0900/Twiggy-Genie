@@ -331,3 +331,38 @@ test("history handles refresh errors and preserves pagination after viewing a re
   await page.getByText("Newer orders").click();
   await expect(page.getByText("Cafe 0")).toBeVisible();
 });
+
+test("account validates and updates contact metadata and signs out", async ({
+  page,
+}) => {
+  let saved;
+  await page.route("**/auth/v1/user", (r) => {
+    saved = r.request().postDataJSON().data;
+    return r.fulfill({
+      json: {
+        id: "browser-test",
+        email: "example@example.com",
+        user_metadata: saved,
+      },
+    });
+  });
+  await page.route("**/auth/v1/logout*", (r) => r.fulfill({ status: 204 }));
+  await page.goto("/");
+  await page.getByRole("link", { name: "Account" }).click();
+  await expect(page.getByLabel("Sign-in email")).toHaveValue(
+    "example@example.com",
+  );
+  await page.getByLabel("Full name").fill("  Test Person  ");
+  await page.getByLabel("Contact phone").fill("123");
+  await page.getByText("Save details").click();
+  await expect(page.getByText(/Enter 10/)).toBeVisible();
+  await page.getByLabel("Contact phone").fill("+91 98765 43210");
+  await page.getByText("Save details").click();
+  await expect(page.getByText("Contact details saved.")).toBeVisible();
+  expect(saved).toEqual({ name: "Test Person", phone: "+919876543210" });
+  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await page.getByRole("link", { name: "Account" }).click();
+  await expect(page.getByLabel("Full name")).toHaveValue("Test Person");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/login$/);
+});

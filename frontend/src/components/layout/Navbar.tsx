@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { UserRound, ShoppingBag, Moon, Sun } from "lucide-react";
 import { Brand } from "../Brand";
 import { useUI } from "@/store/ui";
@@ -27,14 +28,10 @@ export function Navbar({
         >
           {dark ? <Sun size={18} /> : <Moon size={18} />}
         </button>
-        <button
-          className="pill row signin"
-          aria-label="Account"
-          onClick={() => open("profile")}
-        >
+        <Link to="/profile" className="pill row signin" aria-label="Account">
           <UserRound size={17} />
           Account
-        </button>
+        </Link>
         <button
           className="pill bag"
           aria-label={"Cart, " + count + " items"}

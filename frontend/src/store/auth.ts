@@ -25,7 +25,9 @@ export const useAuth = create<{
   ready: boolean;
   id: string;
   email: string;
-}>(() => ({ ready: !auth, id: "", email: "" }));
+  name: string;
+  phone: string;
+}>(() => ({ ready: !auth, id: "", email: "", name: "", phone: "" }));
 
 function reset() {
   queryClient.clear();
@@ -43,7 +45,14 @@ auth?.onAuthStateChange((_, session) => {
     location.replace(id ? "/" : "/login");
     return;
   }
-  useAuth.setState({ ready: true, id, email: session?.user.email ?? "" });
+  const meta = session?.user.user_metadata;
+  useAuth.setState({
+    ready: true,
+    id,
+    name: typeof meta?.name === "string" ? meta.name : "",
+    phone: typeof meta?.phone === "string" ? meta.phone : "",
+    email: session?.user.email ?? "",
+  });
 });
 export async function signOut(message = "") {
   if (signingOut) return;

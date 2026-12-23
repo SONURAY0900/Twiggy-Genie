@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 export async function browserSession(page: Page, token: string) {
   await page.addInitScript((access_token) => {
+    if (location.pathname === "/login") return;
     localStorage.setItem(
       "twiggy.auth",
       JSON.stringify({
