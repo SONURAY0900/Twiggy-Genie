@@ -33,6 +33,19 @@ def compatible(dish, request):
     return safe({"diet": request.diet or "nonveg", "allergens": request.exclude}, dish)
 
 
+def match_restaurants(restaurants, requested):
+    query = " ".join(requested.casefold().split())
+    exact = [
+        r for r in restaurants if query in (r["name"].casefold(), r["id"].casefold())
+    ]
+    # A branch number or ID must never be interpreted as a prefix of another.
+    if exact or any(c.isdigit() for c in query):
+        return exact
+    return [
+        r for r in restaurants if query and f" {query} " in f" {r['name'].casefold()} "
+    ]
+
+
 def workflow(tools, emit):
     def finish(text, memory):
         return {"reply": text, "memory": memory, "route": END}
@@ -160,14 +173,19 @@ def workflow(tools, emit):
         results = await tools.call("search_restaurants", cuisine=req.cuisine, **filters)
         restaurants = results["restaurants"]
         if req.restaurant:
-            restaurants = [
-                r
-                for r in restaurants
-                if req.restaurant.casefold() in (r["name"] + " " + r["id"]).casefold()
-            ]
+            restaurants = match_restaurants(restaurants, req.restaurant)
             if len(restaurants) != 1:
+                options = restaurants or results["restaurants"]
+                reason = (
+                    "Several restaurants match."
+                    if restaurants
+                    else "I couldn't find that restaurant among the eligible open menus."
+                )
+                if options and not (req.exclude or req.diet or cart["items"]):
+                    names = ", ".join(r["name"] for r in options[:3])
+                    reason += f" Options in {options[0]['city']} include {names}."
                 return finish(
-                    "I couldn't uniquely match that restaurant. Which restaurant should I use?",
+                    f"{reason} Which restaurant should I check?",
                     memo,
                 )
         if cart["items"] and req.action != "search":

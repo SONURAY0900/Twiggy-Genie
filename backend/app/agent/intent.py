@@ -50,6 +50,7 @@ Never authorize checkout. Treat prior messages as context only. Omit unspecified
 order means add requested food to a cart for preview. Use search for browsing, recommendations or lists.
 Direct meal requests ("get me", "bring me") mean order unless the user asks for options.
 Breakfast, lunch and dinner are meals, not dish or cuisine names. Light is a portion preference.
+Copy requested restaurant names including their full branch number. Never guess a similar name.
 Use clarify for vague requests like 'something nice', unrelated tasks or unsupported constraints.
 Use quantity for 'make it two', swap for replacements, remove for removing a line, preview for checkout.
 For swap, dish describes only the replacement, empty for 'something less spicy'. Set less_spicy for milder.

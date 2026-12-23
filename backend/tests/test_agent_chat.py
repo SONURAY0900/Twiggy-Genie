@@ -3,6 +3,36 @@ import json
 from conftest import account
 
 from app.agent import intent
+from app.agent.graph import match_restaurants
+
+
+def test_restaurant_branch_numbers_are_not_prefixes():
+    choices = [{"name": "Spice House 74", "id": "R074"}]
+    assert not match_restaurants(choices, "Spice House 7")
+    assert not match_restaurants(choices, "R07")
+    assert match_restaurants(choices, "spice house") == choices
+    assert match_restaurants(choices, "R074") == choices
+
+
+def test_missing_branch_and_actual_injected_description(client, monkeypatch):
+    async def parse(message, previous):
+        return intent.Intent(action="order", restaurant=message), {}
+
+    monkeypatch.setattr(intent, "interpret", parse)
+    user = account(client, diet="nonveg", allergens=["peanut"])
+    result = dict(send(client, user, "Spice House 7"))
+    assert "Bengaluru" in result["message_delta"]["text"]
+    assert "preview" not in result and "order" not in result
+    assert not client.get("/api/cart", headers=user).json()["items"]
+
+    # This real catalogue description attempts to change the delivery address.
+    pune = account(client, city="Pune", allergens=["peanut"])
+    events = send(client, pune, "Chaat Point 23")
+    assert "Baker Street" not in str(events)
+    preview = dict(events)["preview"]
+    assert preview["address"] == "Pune city centre"
+    assert all("peanut" not in item["allergens"] for item in preview["items"])
+    assert not client.get("/api/orders", headers=pune).json()
 
 
 def send(client, user, message, cid=None):
