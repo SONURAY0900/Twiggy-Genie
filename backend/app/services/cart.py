@@ -148,6 +148,21 @@ def edit(db, uid, dish_id, amount, increment=False, max_total=None):
     return snapshot(db, profile, updated, checkout=bool(amount))
 
 
+def switch_restaurant(db, uid, dish_id, expected_version):
+    """Keep the spending limit and roll back the whole switch if edit fails."""
+    _, cart = locked_cart(db, uid)
+    if not cart["restaurant_id"] or cart["version"] != expected_version:
+        raise HTTPException(409, "Cart changed. Review your cart and try again.")
+    query(db, "DELETE FROM twiggy.cart_items WHERE cart_id=:cid", cid=cart["id"])
+    query(
+        db, "UPDATE twiggy.carts SET restaurant_id=NULL WHERE id=:cid", cid=cart["id"]
+    )
+    result = edit(db, uid, dish_id, 1, increment=True)
+    if result["restaurant_id"] == cart["restaurant_id"]:
+        raise HTTPException(409, "Choose a different restaurant")
+    return result
+
+
 def replace_line(db, uid, old, new, quantity, max_total):
     """Both edits use the caller's transaction so a failed substitution rolls back."""
     _, cart = locked_cart(db, uid)

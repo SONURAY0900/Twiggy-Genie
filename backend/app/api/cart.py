@@ -3,7 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.auth import User
 from app.core.db import DB
-from app.services.cart import edit, locked_cart, snapshot
+from app.services.cart import edit, locked_cart, snapshot, switch_restaurant
 
 router = APIRouter(prefix="/cart", tags=["Cart"])
 
@@ -17,6 +17,17 @@ class Quantity(BaseModel):
 class Add(Quantity):
     dish_id: str
     quantity: int = Field(default=1, ge=1, le=100, strict=True)
+
+
+class Switch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    dish_id: str
+    expected_version: int = Field(strict=True, ge=0)
+
+
+@router.post("/replace")
+def replace(body: Switch, uid: User, db: DB):
+    return switch_restaurant(db, uid, body.dish_id, body.expected_version)
 
 
 @router.get("")

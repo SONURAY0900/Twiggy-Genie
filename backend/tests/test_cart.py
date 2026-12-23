@@ -1,6 +1,37 @@
 from conftest import account
 
-from app.services.catalogue import safe
+from app.guardrails.diet import safe
+
+
+def test_switch(client):
+    headers = account(client)
+    original = client.post(
+        "/api/cart/items", headers=headers, json={"dish_id": "D0001", "max_total": 900}
+    ).json()
+    version = original["version"]
+    target = client.get("/api/restaurants/R007/menu", headers=headers).json()["dishes"][
+        0
+    ]["id"]
+
+    def switch(dish, v):
+        return client.post(
+            "/api/cart/replace",
+            headers=headers,
+            json={"dish_id": dish, "expected_version": v},
+        )
+
+    for dish, v in [
+        (target, version + 1),
+        ("D0301", version),
+        ("D0001", version),
+        ("D0002", version),
+    ]:
+        assert switch(dish, v).status_code == 409
+        assert client.get("/api/cart", headers=headers).json() == original
+    result = switch(target, version).json()
+    assert result["restaurant_id"] == "R007"
+    assert result["version"] == version + 1 and result["max_total"] == 900
+    assert [i["dish_id"] for i in result["items"]] == [target]
 
 
 def test_cart(client):
