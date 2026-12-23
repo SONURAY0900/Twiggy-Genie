@@ -148,15 +148,45 @@ def edit(db, uid, dish_id, amount, increment=False, max_total=None):
     return snapshot(db, profile, updated, checkout=bool(amount))
 
 
+def clear_for_replacement(db, cart):
+    """Preserve the spending cap until all replacement dishes pass validation."""
+    query(db, "DELETE FROM twiggy.cart_items WHERE cart_id=:cid", cid=cart["id"])
+    query(
+        db, "UPDATE twiggy.carts SET restaurant_id=NULL WHERE id=:cid", cid=cart["id"]
+    )
+
+
+def reorder(db, uid, order_id, expected_version, replace_existing):
+    _, cart = locked_cart(db, uid)
+    lines = query(
+        db,
+        """SELECT i.dish_id,i.quantity FROM twiggy.orders o
+        JOIN twiggy.order_items i ON i.order_id=o.id
+        WHERE o.user_id=:uid AND o.id=:oid ORDER BY i.dish_id""",
+        uid=uid,
+        oid=order_id,
+    ).all()
+    if not lines:
+        raise HTTPException(404, "Order not found")
+    if cart["version"] != expected_version or (
+        cart["restaurant_id"] and not replace_existing
+    ):
+        raise HTTPException(409, "Cart changed. Review your cart and try again.")
+    if cart["restaurant_id"]:
+        clear_for_replacement(db, cart)
+    # Reuse the same safety checks and current prices as manual additions.
+    # Any rejection rolls the entire transaction back, including the clear.
+    for line in lines:
+        result = edit(db, uid, line["dish_id"], line["quantity"], increment=True)
+    return result
+
+
 def switch_restaurant(db, uid, dish_id, expected_version):
     """Keep the spending limit and roll back the whole switch if edit fails."""
     _, cart = locked_cart(db, uid)
     if not cart["restaurant_id"] or cart["version"] != expected_version:
         raise HTTPException(409, "Cart changed. Review your cart and try again.")
-    query(db, "DELETE FROM twiggy.cart_items WHERE cart_id=:cid", cid=cart["id"])
-    query(
-        db, "UPDATE twiggy.carts SET restaurant_id=NULL WHERE id=:cid", cid=cart["id"]
-    )
+    clear_for_replacement(db, cart)
     result = edit(db, uid, dish_id, 1, increment=True)
     if result["restaurant_id"] == cart["restaurant_id"]:
         raise HTTPException(409, "Choose a different restaurant")

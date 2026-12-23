@@ -6,12 +6,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query
 from fastapi.encoders import jsonable_encoder
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from sse_starlette.sse import EventSourceResponse
 from starlette.concurrency import run_in_threadpool
 
 from app.api.auth import User
 from app.core.db import DB, transaction
+from app.services.cart import reorder
 from app.services.tracking import read_orders
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
@@ -71,6 +72,17 @@ def history(
 @router.get("/{order_id}", response_model=OrderDetails)
 def track(order_id: UUID, uid: User, db: DB):
     return read_orders(db, uid, order_id, delivery=True)
+
+
+class Reorder(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    expected_version: int = Field(strict=True, ge=1)
+    replace_existing: StrictBool = False
+
+
+@router.post("/{order_id}/reorder")
+def reorder_items(order_id: UUID, body: Reorder, uid: User, db: DB):
+    return reorder(db, uid, order_id, body.expected_version, body.replace_existing)
 
 
 @router.post("/{order_id}/cancel", response_model=OrderDetails)
