@@ -134,6 +134,8 @@ From backend run `.venv\Scripts\python -m scripts.mcp_smoke` against a running l
 
 ## Voice ordering
 
+[Review a voice draft](docs/screenshots/voice-360.jpg) · [Confirm the reviewed order](docs/screenshots/genie-360.jpg)
+
 Open `/genie` on localhost or HTTPS. Tap the mic, allow microphone access, say your order and tap Stop. Check the transcript, edit it if necessary and press Send. Cancel discards a recording. The browser stops recording after 60 seconds.
 
 Enable **Read replies aloud** for new replies. The speaker starts muted. Tap it again to stop playback. Starting a recording also stops playback.
@@ -142,6 +144,8 @@ Both endpoints require the same bearer token as chat and use the backend's `GROQ
 
 - POST `/api/voice/transcribe` accepts a multipart `file` up to 5 MiB and returns `{"text":"..."}` from Whisper Large V3 Turbo.
 - POST `/api/voice/speak` accepts `{"text":"..."}` up to 200 characters and returns WAV audio. The Groq organization admin must accept the [Orpheus model terms](https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english) before first use. When synthesis fails, the browser tries its own speech service. Voice availability varies by device.
+
+To exercise voice in the optional live browser test, follow the live test setup below and set `TWIGGY_VOICE_SAMPLE` to the absolute path of a synthetic WAV saying “I would like one masala dosa please”. The test sends this recording through Whisper, edits the draft to specify Mysore Masala Dosa under ₹500 and completes the order and cancellation against the local database. Leave the variable unset for the typed test.
 
 ## Genie chat API
 
