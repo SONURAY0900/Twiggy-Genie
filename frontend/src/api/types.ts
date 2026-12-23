@@ -396,6 +396,33 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** MenuDish */
+        MenuDish: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Restaurant Id */
+            restaurant_id: string;
+            /** Price */
+            price: number;
+            /** Rating */
+            rating: number;
+            /** Veg Type */
+            veg_type: string;
+            /** Allergens */
+            allergens: string[];
+            /** Jain Friendly */
+            jain_friendly: boolean;
+            /** Spice Level */
+            spice_level: number;
+            /** Prep Minutes */
+            prep_minutes: number;
+            /** Eta Minutes */
+            eta_minutes: number;
+            /** Disabled Reason */
+            disabled_reason?: string | null;
+        };
         /** Message */
         Message: {
             /** Conversation Id */
@@ -479,6 +506,52 @@ export interface components {
             name?: string | null;
             /** Phone */
             phone?: string | null;
+        };
+        /** RestaurantCard */
+        RestaurantCard: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+            /** Cuisine */
+            cuisine: string;
+            /** Rating */
+            rating: number;
+            /** Is Open */
+            is_open: boolean;
+            /** Open Hours */
+            open_hours: string;
+            /** Price Band */
+            price_band: number;
+            /** Min Price */
+            min_price: number;
+            /** Eta Minutes */
+            eta_minutes: number;
+            /** Matches */
+            matches: number;
+        };
+        /** RestaurantMenu */
+        RestaurantMenu: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** City */
+            city: string;
+            /** Cuisine */
+            cuisine: string;
+            /** Rating */
+            rating: number;
+            /** Is Open */
+            is_open: boolean;
+            /** Open Hours */
+            open_hours: string;
+            /** Price Band */
+            price_band: number;
+            /** Dishes */
+            dishes: components["schemas"]["MenuDish"][];
         };
         /** SessionTokens */
         SessionTokens: {
@@ -819,6 +892,7 @@ export interface operations {
     search_api_restaurants_get: {
         parameters: {
             query?: {
+                browse?: boolean;
                 q?: string;
                 cuisine?: string;
                 veg?: boolean | null;
@@ -839,7 +913,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RestaurantCard"][];
                 };
             };
             /** @description Validation Error */
@@ -856,6 +930,7 @@ export interface operations {
     menu_api_restaurants__restaurant_id__menu_get: {
         parameters: {
             query?: {
+                browse?: boolean;
                 q?: string;
                 cuisine?: string;
                 veg?: boolean | null;
@@ -878,7 +953,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RestaurantMenu"];
                 };
             };
             /** @description Validation Error */

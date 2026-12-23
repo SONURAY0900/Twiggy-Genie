@@ -2,7 +2,7 @@ from math import ceil
 
 from app.core.db import query
 from app.guardrails.catalogue import known_dish, known_restaurant
-from app.guardrails.diet import safe
+from app.guardrails.diet import GROUPS, restriction
 from app.services.geo import distance_km
 
 
@@ -19,12 +19,13 @@ def catalogue(db, profile, filters, rid=None):
     rows = query(
         db,
         """SELECT r.id as rid,r.name as restaurant,r.cuisine,r.city,r.lat,r.lng,
-        r.rating as restaurant_rating,r.open_hours,r.price_band,d.*
+        r.is_open,r.rating as restaurant_rating,r.open_hours,r.price_band,d.*
         FROM twiggy.restaurants r JOIN twiggy.dishes d ON r.id=d.restaurant_id
-        WHERE r.city=:city AND r.is_open AND r.rating>=:rating
+        WHERE r.city=:city AND (r.is_open OR :browse) AND r.rating>=:rating
         AND (:rid='' OR r.id=:rid)
         AND (:cuisine='' OR lower(r.cuisine)=lower(:cuisine))
         ORDER BY r.rating DESC,r.id,d.rating DESC,d.id""",
+        browse=filters.browse,
         city=profile["city"],
         rating=filters.min_rating,
         rid=rid or "",
@@ -40,7 +41,8 @@ def catalogue(db, profile, filters, rid=None):
             row["open_hours"],
         ) or not known_dish(row):
             continue
-        if not safe(profile, row):
+        reason = restriction(profile, row)
+        if reason and not (rid and filters.browse):
             continue
         if filters.veg is not None and (row["veg_type"] == "veg") != filters.veg:
             continue
@@ -51,7 +53,12 @@ def catalogue(db, profile, filters, rid=None):
             continue
         if (
             filters.q.casefold()
-            not in (row["restaurant"] + " " + row["name"]).casefold()
+            not in (
+                row["restaurant"]
+                + " "
+                + row["name"]
+                + (" " + row["cuisine"] if filters.browse else "")
+            ).casefold()
         ):
             continue
         eta = travel(profile, row) + row["prep_minutes"]
@@ -65,7 +72,7 @@ def catalogue(db, profile, filters, rid=None):
                 "city": row["city"],
                 "cuisine": row["cuisine"],
                 "rating": row["restaurant_rating"],
-                "is_open": True,
+                "is_open": row["is_open"],
                 "open_hours": row["open_hours"],
                 "price_band": row["price_band"],
                 "dishes": [],
@@ -85,6 +92,11 @@ def catalogue(db, profile, filters, rid=None):
                 "prep_minutes",
             )
         }
+        if filters.browse and rid:
+            dish["allergens"] = [
+                a if a in GROUPS else "unknown" for a in dish["allergens"]
+            ]
+            dish["disabled_reason"] = reason if row["is_open"] else "Restaurant closed"
         restaurant["dishes"].append(
             {**dish, "price": row["price_paise"] / 100, "eta_minutes": eta}
         )

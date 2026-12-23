@@ -33,3 +33,33 @@ def test_eta():
     point = {"lat": 0, "lng": 0}
     assert travel(point, point) == 0
     assert travel(point, {"lat": 0, "lng": 0.01}) == 4
+
+
+def test_browse_only_explains_blocks(client):
+    user = account(client, allergens=["gluten"])
+    listing = client.get("/api/restaurants?browse=true", headers=user).json()
+    closed = next(r for r in listing if not r["is_open"])
+    assert closed["price_band"] and closed["eta_minutes"] > 0
+    assert all(
+        r["is_open"] for r in client.get("/api/restaurants", headers=user).json()
+    )
+    for rid in ("R001", closed["id"]):
+        url = f"/api/restaurants/{rid}/menu"
+        menu = client.get(url + "?browse=true", headers=user).json()
+        assert "description" not in menu
+        safe = client.get(url, headers=user).json()["dishes"]
+        blocked = [d for d in menu["dishes"] if d["disabled_reason"]]
+        assert blocked
+        assert {d["id"] for d in safe} == {
+            d["id"] for d in menu["dishes"] if not d["disabled_reason"]
+        }
+        if rid == "R001":
+            assert any("gluten" in d["disabled_reason"] for d in blocked)
+        else:
+            assert all(d["disabled_reason"] == "Restaurant closed" for d in blocked)
+        assert (
+            client.post(
+                "/api/cart/items", headers=user, json={"dish_id": blocked[0]["id"]}
+            ).status_code
+            == 409
+        )

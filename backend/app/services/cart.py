@@ -3,8 +3,8 @@ from fastapi import HTTPException
 from app.api.auth import profile_for
 from app.core.db import query
 from app.guardrails.catalogue import display_name, known_dish, known_restaurant
-from app.guardrails.diet import GROUPS
-from app.services.catalogue import safe, travel
+from app.guardrails.diet import GROUPS, safe
+from app.services.catalogue import travel
 
 
 def locked_cart(db, uid):
