@@ -1,4 +1,4 @@
-import { CartDrawer } from "./components/food/CartDrawer";
+import { CartDrawer, CartContents } from "./components/food/CartDrawer";
 import { createRoot } from "react-dom/client";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Home } from "./pages/Home";
@@ -10,7 +10,9 @@ import { Account } from "./components/Account";
 const Orders = lazy(() =>
   import("./components/tracking/Orders").then((m) => ({ default: m.Orders })),
 );
-import { Basket } from "./components/cart/Basket";
+import { Checkout } from "./pages/Checkout";
+import { Sheet } from "./components/ui/Sheet";
+
 import { Chat } from "./components/chat/Chat";
 import { loadChat } from "./stores/session";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -41,6 +43,15 @@ function App() {
         <main className="shell">
           <Routes>
             <Route path="restaurants/:id" element={<Restaurant />} />
+            <Route
+              path="checkout"
+              element={
+                <Checkout
+                  editAddress={preferences}
+                  editCart={() => open("cart")}
+                />
+              }
+            />
             <Route index element={<Home preferences={preferences} />} />
             <Route
               path="genie"
@@ -55,13 +66,19 @@ function App() {
         <CartDrawer open={() => open("cart")} />
       </div>
       {panel === "cart" && (
-        <Basket
-          close={() => open("")}
-          browse={() => {
-            open("");
-            go("/");
-          }}
-        />
+        <Sheet title="Your cart" close={() => open("")}>
+          <CartContents
+            label="Checkout"
+            proceed={() => {
+              open("");
+              go("/checkout");
+            }}
+            browse={() => {
+              open("");
+              go("/");
+            }}
+          />
+        </Sheet>
       )}
       {panel === "profile" && <Account close={() => open("")} />}
     </Suspense>

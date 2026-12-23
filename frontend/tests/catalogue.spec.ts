@@ -108,3 +108,49 @@ test("cart panel syncs edits across desktop, mobile and reload", async ({
   await sheet.getByRole("button", { name: /Remove from cart/ }).click();
   await expect(sheet.getByText("Your cart is empty")).toBeVisible();
 });
+
+test("checkout invalidates a changed preview and places a single order", async ({
+  page,
+}) => {
+  const submissions: string[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "POST" && r.url().endsWith("/api/orders"))
+      submissions.push(r.url());
+  });
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await page.goto("/restaurants/R001");
+  const dish = page
+    .getByRole("article", { name: "Mysore Masala Dosa", exact: true })
+    .first();
+  await dish.getByRole("button").click();
+  await page.getByRole("complementary").getByText("Checkout").click();
+  const review = page.getByRole("button", { name: "Review order" });
+  await review.click();
+  await expect(page.getByRole("timer")).toContainText("Expires in");
+  await page.getByRole("button", { name: /Add another/ }).click();
+  await expect(page.getByText(/details changed/)).toBeVisible();
+  await expect(page.getByRole("timer")).toHaveCount(0);
+  await page.getByRole("button", { name: /Reduce cart/ }).click();
+  await review.click();
+  await expect(page.getByText("Cash on delivery")).toBeVisible();
+  await expect(page.getByRole("timer")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1440, 360]) {
+    await page.setViewportSize({ width, height: 940 });
+    await page.screenshot({ path: "test-results/checkout-" + width + ".jpg" });
+    expect(
+      await page.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  expect(submissions).toHaveLength(0);
+  await page.getByRole("button", { name: /Place order/ }).dblclick();
+  await expect(
+    page.getByRole("heading", { name: "Order placed" }),
+  ).toBeVisible();
+  expect(submissions).toHaveLength(1);
+  await expect(
+    page.getByRole("button", { name: "Cart, 0 items" }),
+  ).toBeVisible();
+  await page.getByText("View orders").click();
+  await expect(page.getByText("Your orders")).toBeVisible();
+});

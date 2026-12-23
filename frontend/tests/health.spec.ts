@@ -162,6 +162,7 @@ test("checkout requires both approvals over ₹2000", async ({ page }) => {
   });
   await page.goto("/");
   await page.getByRole("button", { name: /Cart,/ }).click();
+  await page.getByRole("dialog").getByText("Checkout").click();
   await page.getByText("Review order", { exact: true }).click();
   await page.getByText("Place order · ₹2058").click();
   await expect(page.getByText(/Please confirm a second/)).toBeVisible();
@@ -210,4 +211,46 @@ test("responsive home", async ({ page }) => {
       await page.evaluate(() => document.body.scrollWidth),
     ).toBeLessThanOrEqual(width);
   }
+});
+
+test("expired and rejected previews require a fresh review", async ({
+  page,
+}) => {
+  const cart = {
+    items: [{ dish_id: "D0001", name: "Dosa", quantity: 1, price: 343 }],
+    version: 1,
+    total: 343,
+    eta_minutes: 25,
+    over_budget: false,
+  };
+  let count = 0;
+  await page.route("**/api/cart", (r) => r.fulfill({ json: cart }));
+  await page.route("**/api/orders/preview", (r) =>
+    r.fulfill({
+      json: {
+        ...cart,
+        confirmation_id: String(++count),
+        expires_at: new Date(
+          Date.now() + (count === 1 ? 1200 : 60000),
+        ).toISOString(),
+      },
+    }),
+  );
+  await page.route("**/api/orders", (r) =>
+    r.fulfill({
+      status: 409,
+      json: { message: "Order changed. Preview again." },
+    }),
+  );
+  await page.goto("/checkout");
+  const review = page.getByRole("button", { name: "Review order" });
+  await review.click();
+  await expect(page.getByText(/preview expired/i)).toBeVisible();
+  await review.click();
+  await page.getByRole("button", { name: /Place order/ }).click();
+  await expect(page.getByText("Order changed. Preview again.")).toBeVisible();
+  await review.click();
+  await page.getByText("Cancel preview").click();
+  await expect(review).toBeVisible();
+  expect(count).toBe(3);
 });

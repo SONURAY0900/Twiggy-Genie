@@ -1,0 +1,57 @@
+.checkoutPage {
+  margin: 28px auto 42px;
+  max-width: 730px;
+  overflow-wrap: anywhere;
+}
+.checkoutPage h1 {
+  font-size: clamp(36px, 4vw, 54px);
+  letter-spacing: -0.045em;
+}
+.checkoutPage .receipt {
+  padding: clamp(16px, 3vw, 32px);
+}
+.deliveryBlock {
+  display: grid;
+  align-items: start;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  background: var(--paper);
+  padding: 16px;
+  border-radius: 16px;
+}
+.deliveryBlock svg,
+.checkoutPage .row > svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.billHeading {
+  padding-top: 18px;
+  border-top: 1px dashed var(--line);
+}
+.previewClock {
+  background: #fff1de;
+  color: #97330e;
+  padding: 8px 13px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme="dark"] .checkoutPage .textlink {
+  color: #ffb391;
+}
+@media (max-width: 470px) {
+  .checkoutPage .receipt {
+    font-size: 14px;
+  }
+  .deliveryBlock {
+    padding: 12px;
+  }
+  .deliveryBlock button {
+    grid-column: 2;
+    text-align: left;
+  }
+  .checkoutPage {
+    margin-top: 20px;
+  }
+}

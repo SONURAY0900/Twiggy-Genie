@@ -6,11 +6,13 @@ Twiggy Genie is a React food ordering demo. Ask Genie for a meal in natural lang
 
 [View Home on mobile](docs/screenshots/home-390.jpg) · [Desktop menu](docs/screenshots/menu-1440.jpg) · [Mobile menu](docs/screenshots/menu-360.jpg)
 
+[Checkout on desktop](docs/screenshots/checkout-1440.jpg) · [Checkout on mobile](docs/screenshots/checkout-360.jpg)
+
 ## Try the app
 
 1. Visit /signup to register with your name, email, phone and password. Confirm your email if prompted. Sign in at /login and complete your delivery profile to unlock ordering.
 2. On Home, search by restaurant, cuisine or dish. Open a restaurant to see matching dishes or choose **View full menu**. Use **Ask Genie** to try “Order one Mysore Masala Dosa under ₹500” in Bengaluru. Expand the tool calls to see what Genie checked.
-3. Check the quantity, address and total before confirming. Orders are simulated. No money changes hands and no food is dispatched. Open Orders to track progress or cancel while eligible.
+3. Use the desktop sidebar or mobile cart bar to edit quantities. Choose **Checkout**, check your address, ETA and cash-on-delivery total, then select **Review order**. Confirm within five minutes. Cart changes require a fresh preview. Orders above ₹2,000 need a second approval. Orders are simulated. No money changes hands and no food is dispatched. Open Orders to track progress or cancel while eligible.
 4. Sign out from Account. Automated evaluations use the separate /api/eval/token endpoint.
 
 ### Delivery setup
@@ -192,6 +194,6 @@ Set `TWIGGY_MENU_TEST=1` with the disposable database configuration described ab
 
 ## AI usage log
 
-Codex helped implement the React interface, authentication forms, OpenAPI client types, browser tests, tracking stream, Home search, restaurant menus and cart switching. The new cuisine placeholders use CSS gradients and Lucide icons.
+Codex helped implement the React interface, authentication forms, OpenAPI client types, browser tests, tracking stream, Home search, restaurant menus, cart switching, responsive cart and checkout approvals. The new cuisine placeholders use CSS gradients and Lucide icons.
 
 Codex assisted with dataset inspection, architecture planning, scaffolding, dependency setup, connectivity tests, database migration, catalogue import, authentication, commerce endpoints, MCP transport, tools, safety checks, the LangGraph agent, tests, the evaluation runner, dish matching fix and Render configuration.

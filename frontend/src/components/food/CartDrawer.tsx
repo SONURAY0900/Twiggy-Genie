@@ -8,7 +8,7 @@ import {
   ShoppingBag,
   Trash2,
 } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { changeCart } from "@/api/cart";
 import {
   refreshCart,
@@ -162,6 +162,7 @@ export function CartContents({
 export function CartDrawer({ open }: { open: () => void }) {
   const { data: cart, error } = useCart();
   const go = useNavigate();
+  const checkout = useLocation().pathname === "/checkout";
   const count = cart?.items.reduce((sum, i) => sum + i.quantity, 0) ?? 0;
   return (
     <>
@@ -170,7 +171,11 @@ export function CartDrawer({ open }: { open: () => void }) {
           <ShoppingBag size={22} />
           Your cart
         </h2>
-        <CartContents browse={() => go("/")} proceed={open} label="View cart" />
+        <CartContents
+          browse={() => go("/")}
+          proceed={checkout ? open : () => go("/checkout")}
+          label={checkout ? "Open cart" : "Checkout"}
+        />
       </aside>
       {(count > 0 || error) && (
         <button className="cartBar" onClick={open}>
