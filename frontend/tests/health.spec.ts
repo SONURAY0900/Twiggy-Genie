@@ -408,3 +408,127 @@ test("account validates and updates contact metadata and signs out", async ({
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/login$/);
 });
+
+test("Genie requires two distinct approvals and never acts on plain reply text", async ({
+  page,
+}) => {
+  const cart = {
+    version: 2,
+    items: [{ dish_id: "D0001", name: "Dosa", quantity: 6, price: 343 }],
+    total: 2058,
+    eta_minutes: 30,
+    over_budget: true,
+  };
+  const preview = {
+    ...cart,
+    confirmation_id: "first",
+    second: false,
+    high_value: true,
+    expires_at: new Date(Date.now() + 60000).toISOString(),
+    address: "Test street",
+  };
+  const stream = (name: string, value: unknown) => ({
+    contentType: "text/event-stream",
+    body:
+      "event: " +
+      name +
+      "\ndata: " +
+      JSON.stringify(value) +
+      "\n\nevent: done\ndata: {}\n\n",
+  });
+  let approvals = 0;
+  await page.route("**/api/cart", (r) => r.fulfill({ json: cart }));
+  await page.route("**/api/chat", (r) => r.fulfill(stream("preview", preview)));
+  await page.route("**/api/chat/confirm", (r) => {
+    const body = r.request().postDataJSON();
+    expect(body.confirm_high_value).toBe(approvals === 1);
+    expect(body.confirmation_id).toBe(approvals ? "second" : "first");
+    approvals++;
+    return r.fulfill(
+      approvals === 1
+        ? stream("preview", {
+            ...preview,
+            second: true,
+            confirmation_id: "second",
+          })
+        : stream("token", { text: "Place this order?" }),
+    );
+  });
+  await page.goto("/genie");
+  await page.getByLabel("Message Genie").fill("Order six dosas");
+  await page.getByLabel("Message Genie").press("Enter");
+  await page.getByText("Yes, confirm").click();
+  await expect(page.getByText("Confirm again", { exact: true })).toBeVisible();
+  expect(approvals).toBe(1);
+  await page.getByText("Confirm again", { exact: true }).click();
+  await expect(
+    page.getByText("Place this order?", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Yes, confirm|Confirm again/i }),
+  ).toHaveCount(0);
+  expect(approvals).toBe(2);
+});
+
+test("expired Genie preview can be declined without placing an order", async ({
+  page,
+}) => {
+  const cart = {
+    items: [],
+    version: 1,
+    total: 0,
+    eta_minutes: 0,
+    over_budget: false,
+  };
+  await page.route("**/api/chat", (r) =>
+    r.fulfill({
+      contentType: "text/event-stream",
+      body:
+        "event: preview\ndata: " +
+        JSON.stringify({
+          ...cart,
+          confirmation_id: "stale",
+          second: false,
+          expires_at: new Date(0).toISOString(),
+        }) +
+        "\n\nevent: done\ndata: {}\n\n",
+    }),
+  );
+  await page.route("**/api/chat/confirm", (r) => {
+    expect(r.request().postDataJSON().cancel).toBe(true);
+    return r.fulfill({
+      contentType: "text/event-stream",
+      body: 'event: token\ndata: {"text":"Stopped."}\n\nevent: done\ndata: {}\n\n',
+    });
+  });
+  await page.goto("/genie");
+  await page.getByLabel("Message Genie").fill("Review cart");
+  await page.getByLabel("Message Genie").press("Enter");
+  await expect(page.getByText("Refresh preview")).toBeVisible();
+  await expect(page.getByText("Yes, confirm")).toHaveCount(0);
+  await page.getByText("Cancel preview").click();
+  await expect(page.getByText("Stopped.", { exact: true })).toBeVisible();
+});
+test("Genie recovers a dropped stream without replaying the request", async ({
+  page,
+}) => {
+  let sends = 0;
+  await page.route("**/api/chat", (r) => {
+    sends++;
+    return r.fulfill({
+      contentType: "text/event-stream",
+      body: 'event: token\ndata: {"text":"Checking"}\n\n',
+    });
+  });
+  await page.route("**/api/chat/*?rich=true", (r) =>
+    r.fulfill({ json: [{ role: "assistant", content: "Restored reply" }] }),
+  );
+  await page.goto("/genie");
+  await page.getByLabel("Message Genie").fill("View cart");
+  await page.getByLabel("Message Genie").press("Enter");
+  await page.getByText("Reload conversation").click();
+  await expect(page.getByText("Restored reply")).toBeVisible();
+  await page.getByText("New chat").click();
+  await expect(page.getByText("Something spicy")).toBeVisible();
+  expect(sends).toBe(1);
+});

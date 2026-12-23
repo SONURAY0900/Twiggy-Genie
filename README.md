@@ -91,6 +91,8 @@ Use the interactive [FastAPI docs](http://localhost:8000/docs) for request field
 
 [Desktop profile](docs/screenshots/profile-1440.jpg) · [Mobile profile](docs/screenshots/profile-360.jpg)
 
+[Genie on desktop](docs/screenshots/genie-1440.jpg) · [Genie on mobile](docs/screenshots/genie-360.jpg)
+
 Open **Account** to edit your name, contact phone and food preferences. The sign-in email is read-only. **Sign out** ends this browser session. Run the Alembic upgrade above before using the updated API with an older installation.
 
 Under **MCP access**, generate a token and copy it before closing the dialog. Only one token can be active per account. It expires after 30 days for registered accounts or one day for evaluation profiles. Signing out leaves the client connected. Revoke the token to disconnect it. Only share the token with a trusted MCP client because it can use all eight tools, including ordering and cancellation.
@@ -131,6 +133,14 @@ From backend run `.venv\Scripts\python -m scripts.mcp_smoke` against a running l
 - Only the latest preview is valid. Checkout checks the saved snapshot, including prices, quantities, allergens and ETA, along with the profile version and delivery address. Changing the cart or profile requires another preview. Concurrent checkouts serialize on the profile and cart locks.
 
 ## Genie chat API
+
+Open `/genie` after onboarding. Try a suggested prompt, expand the tool trace and check the cart before confirming. Reloading the tab restores the current thread. If the stream drops, reload the conversation and check Orders before sending another request.
+
+The React client sends an authenticated POST to `/api/chat` with `{"thread_id":"<uuid>","message":"View cart"}` and reads SSE with fetch. The browser handles `tool_start`, `tool_end`, `token`, `cart`, `preview`, `order`, `error` and `done`. Tool events arrive during execution. Text chunks come from the server's reply built from verified results.
+
+Confirm with POST `/api/chat/confirm` using `{"thread_id":"<uuid>","confirmation_id":"<current handle>","confirm_high_value":false}`. Above ₹2,000, wait for the next approval and explicitly confirm with its new handle and `confirm_high_value: true`. To decline a pending action, include `cancel: true`. The client restores messages, traces and pending actions with GET `/api/chat/{thread_id}?rich=true`.
+
+### Evaluator and legacy chat contract
 
 Set GROQ_API_KEY and GROQ_MODEL in backend/.env. The tested model is openai/gpt-oss-120b. Start FastAPI and get a bearer token as described above. From PowerShell, use the same $session and $base variables to try a synthetic request.
 
@@ -209,6 +219,8 @@ The [Render Blueprint](render.yaml) passed schema validation. Public deployment 
 Set `TWIGGY_MENU_TEST=1` with the disposable database configuration described above and run `npm.cmd test -- tests/catalogue.spec.ts` in frontend to verify search, menu restrictions, quantity updates and switching restaurants.
 
 ## AI usage log
+
+Codex helped implement the Genie chat interface, SSE compatibility, approval handling and conversation recovery. Checks included a live Groq order with a local test database and browser tests for expiry, high-value approval and interrupted streams.
 
 Codex assisted with account editing, the saved address book, the Windows database driver fallback, scoped MCP token issuance and revocation, migrations and browser tests.
 

@@ -68,7 +68,7 @@ def confirm(body: ChatConfirmation, request: Request, uid: User, db: DB):
 
 
 def run_turn(request, uid, db, thread_id, message, modern, approval=None):
-    profile_for(db, uid)
+    profile = profile_for(db, uid)
     cid, lease, memo = begin_turn(
         db, uid, thread_id, message, approval=approval, create=modern and not approval
     )
@@ -142,6 +142,9 @@ def run_turn(request, uid, db, thread_id, message, modern, approval=None):
                         if data:
                             action["preview"] = {
                                 **data,
+                                "profile_version": data.get(
+                                    "profile_version", profile["version"]
+                                ),
                                 "eta": data["eta_minutes"],
                                 "high_value": data["requires_second_approval"],
                             }

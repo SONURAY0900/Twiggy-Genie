@@ -85,7 +85,15 @@ export function Genie({
               <Mascot size={34} />
               <h3>Ask Genie</h3>
             </div>
-            <button className="pill" disabled={locked} onClick={startOver}>
+            <button
+              className="pill"
+              disabled={locked}
+              onClick={() => {
+                type("");
+                startOver();
+                field.current?.focus();
+              }}
+            >
               <Plus size={16} />
               New chat
             </button>

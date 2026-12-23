@@ -14,7 +14,8 @@ export type Turn = {
   role: "user" | "assistant";
   content: string;
   tools?: Tool[];
-  preview?: Confirmation & Action & { high_value: boolean };
+  preview?: Confirmation &
+    Action & { high_value: boolean; profile_version?: number };
   cancel_request?: Action & { cancel_order_id: string };
   suggestions?: { restaurant: string; dishes: Dish[] };
   order?: Order;

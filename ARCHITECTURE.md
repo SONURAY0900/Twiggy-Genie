@@ -59,7 +59,7 @@ The planned deployment uses one Render web service for FastAPI and the official 
 
 React Router protects the app until Supabase restores a session and the profile API returns a completed profile. The SDK persists JWTs in localStorage. The API client attaches the access token to requests and signs out on a 401 for the current session. Registration stores name and phone as user metadata for display only. TanStack Query caches profiles by user ID. Automated evaluations use isolated bearer tokens.
 
-React and TypeScript render the chat, menus and orders. Tailwind and CSS style the views, Radix Dialog manages sheet focus and Framer Motion animates transitions. TanStack Query caches profiles, menus and carts. Zustand holds session and UI state, including chat turns. Chat events update the same cart that manual menu edits use. A page reload restores the session, fetches the cart and loads the active conversation's text using its ID in session storage.
+React and TypeScript render the chat, menus and orders. Tailwind and CSS style the views, Radix Dialog manages sheet focus and Framer Motion animates transitions. TanStack Query caches profiles, menus, carts and chat turns keyed by user and thread. Zustand holds session and UI state. Chat events update the same cart that manual menu edits use. A reload uses the thread ID in session storage to restore messages, tool traces and pending actions.
 
 The desktop cart and mobile sheet share quantity controls and a mutation lock with menu edits and checkout. Opening checkout refreshes the cart. Only an explicit review requests a five-minute preview. The page keeps approval state in memory, clears it when local cart or profile changes are detected, and checks the server expiry before submitting. Placement requests never retry automatically. The backend rechecks versions, expiry, the snapshot and approval stage inside the placement transaction.
 
@@ -149,7 +149,9 @@ Use integer paise for money and UTC timestamps. Preserve order item names, price
 
 ## Agent execution and persistence
 
-Each POST /api/chat starts a LangGraph turn. A short transaction checks conversation ownership and reserves the turn. The stream opens after commit, so Groq and MCP calls do not hold a conversation database lock. A separate transaction saves the response and next state. PostgreSQL messages with role system store private checkpoints. The history API returns only user and assistant text. Interrupted turns can leave a busy marker for up to three minutes. Check order status before retrying a disconnected checkout.
+Each POST /api/chat starts a LangGraph turn. A short transaction checks conversation ownership and reserves the turn. The stream opens after commit, so Groq and MCP calls do not hold a conversation database lock. A separate transaction saves the response and next state. PostgreSQL messages with role system store private checkpoints. Default history returns user and assistant text. Rich history exposes selected display fields and a pending action handle. POST /api/chat/confirm validates that handle against the current thread and approval stage under lock. The checkout credential stays on the server. Above ₹2,000 the second approval uses a fresh handle.
+
+The server releases the turn reservation on interruption. A three-minute lease bounds the wait after a process crash. The browser offers to reload history after a dropped stream and avoids automatically replaying a purchase.
 
 Groq calls a typed intent parser through LangChain. The graph handles direct yes or no replies before inference and chooses tools through an authenticated Python MCP client. The client uses HTTPX ASGI transport within FastAPI. Cart substitutions execute in one database transaction. The graph uses the current cart to resolve quantity changes and refuses ambiguous edits. User-facing order summaries come from structured MCP responses.
 

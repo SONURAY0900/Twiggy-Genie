@@ -357,3 +357,64 @@ html[data-theme="dark"]
     font-size: 13px;
   }
 }
+
+.conversation .message:first-child {
+  margin-top: 5px;
+}
+.conversation .message:last-child {
+  margin-bottom: 4px;
+}
+.conversation .thread {
+  padding-bottom: 12px;
+}
+.conversation .approval .receipt {
+  gap: 9px;
+}
+.conversation .billHeading {
+  padding-top: 10px;
+}
+.conversation .message:has(.approval) .bubble {
+  border-radius: 8px 22px 22px;
+  box-shadow: 0 6px 14px #51371208;
+}
+.conversation .choices button:hover {
+  color: var(--accent);
+}
+.conversation .approval .cta {
+  background: #c53b0b;
+}
+@media (max-width: 840px) {
+  .cartLayout:has(.cartBar):has(.conversation) .conversation {
+    height: calc(100dvh - 145px - env(safe-area-inset-bottom));
+  }
+  .conversation .approval .receipt {
+    gap: 8px;
+  }
+  .conversation .approval .deliveryBlock {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  .conversation .approval .deliveryBlock button {
+    grid-column: auto;
+    font-size: 12px;
+  }
+  .conversation .approval .receipt .row {
+    gap: 6px;
+  }
+  .conversation .approval .receipt .row svg {
+    width: 16px;
+  }
+  .conversation .approval .receipt .billHeading h2 {
+    font-size: 17px;
+  }
+  .conversation .approval .receipt .previewClock {
+    font-size: 12px;
+    padding: 4px 8px;
+  }
+  .conversation .approval .receipt h3 {
+    font-size: 16px;
+  }
+  .conversation .approval .wrap {
+    gap: 5px;
+  }
+}

@@ -8,6 +8,7 @@ import { PreviewCard } from "../food/PreviewCard";
 import { matchesCart, remaining } from "@/api/orders";
 import type { Turn, Input } from "@/api/chat";
 import { useCart } from "@/hooks/useCart";
+import { useProfile } from "@/hooks/useProfile";
 
 type Controls = {
   send: (input: Input) => Promise<void>;
@@ -23,6 +24,7 @@ function Approval({
   openCart,
 }: Controls & { turn: Turn }) {
   const { data: cart, isFetching, error } = useCart();
+  const { profile } = useProfile();
   const [now, tick] = useState(Date.now);
   const preview = turn.preview;
   const action = preview ?? turn.cancel_request;
@@ -35,7 +37,12 @@ function Approval({
   if (!action) return null;
   const stale =
     preview &&
-    (seconds === 0 || !cart || !!error || !matchesCart(preview, cart));
+    (seconds === 0 ||
+      !cart ||
+      !!error ||
+      !matchesCart(preview, cart) ||
+      (preview.profile_version !== undefined &&
+        preview.profile_version !== profile.version));
   return (
     <div className="approval stack">
       {preview && (
@@ -62,7 +69,7 @@ function Approval({
       )}
       {stale && (
         <p className="error" role="alert">
-          {seconds === 0 ? "Preview expired." : "Cart changed or unavailable."}{" "}
+          {seconds === 0 ? "Preview expired." : "Cart or preferences changed."}{" "}
           Review your cart again.
         </p>
       )}
@@ -128,7 +135,7 @@ export function MessageList({
     >
       {turns.map((t, i) => {
         const last = i === turns.length - 1;
-        const pending = last && !busy && (t.preview || t.cancel_request);
+        const pending = last && (t.preview || t.cancel_request);
         return (
           <div key={i} className={"message " + t.role}>
             {t.role === "assistant" && <Genie size={32} />}

@@ -113,7 +113,7 @@ export function useChat() {
   return {
     turns,
     busy,
-    locked: busy || cartBusy || history.isFetching,
+    locked: busy || cartBusy || history.isFetching || !navigator.onLine,
     loading: !!conversation && history.isPending && !busy,
     error: history.error,
     retry: history.refetch,
