@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
@@ -11,6 +12,16 @@ def build_engine():
     if not url:
         raise RuntimeError("Set DATABASE_URL in backend/.env first")
     db = make_url(url).set(drivername="postgresql+psycopg")
+    # On Windows, Psycopg can fall back to its Python driver when the
+    # optional binary extension is unavailable. It needs libpq on PATH.
+    if os.name == "nt":
+        native = (
+            Path(__file__).resolve().parents[2]
+            / ".venv/pg/node_modules/@embedded-postgres/windows-x64/native/bin"
+        )
+        paths = os.environ.get("PATH", "").split(os.pathsep)
+        if (native / "libpq.dll").is_file() and str(native) not in paths:
+            os.environ["PATH"] = os.pathsep.join([*paths, str(native)])
     return create_engine(db, pool_pre_ping=True, connect_args={"connect_timeout": 10})
 
 
