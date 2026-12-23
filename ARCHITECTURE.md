@@ -18,6 +18,14 @@ The server supplies its clock and an estimated arrival window of ±10% of the si
 
 History requests one extra row to determine whether another page exists. Reorder checks ownership and the expected cart version under the cart lock. The existing cart service applies current prices, preferences, availability and spending limits in a single transaction. A failed line rolls back all edits. Success returns a cart and requires a separate preview and approval.
 
+## Account management
+
+Supabase Auth stores the sign-in email and contact metadata. The profile form updates the name and contact phone through the signed-in Supabase client. Authorization uses verified identity and ignores editable metadata.
+
+Migration 003 backfills the private address book from existing profiles. A saved row matching the active profile’s city, printable address and coordinates is the default. This keeps earlier commerce and checkout contracts intact. Profile writes preserve the selected pin in the address book. Address edits lock the profile, validate serviceability and restrict all queries to the owner. Changing the default goes through the same profile save path as onboarding.
+
+Migration 004 adds one MCP credential per account. The REST API requires the normal account session to generate or revoke credentials. It returns a random 32-byte secret once, with caching disabled. PostgreSQL stores its SHA-256 digest. The profile page keeps the raw token in component memory until the dialog closes. On each MCP request the server checks the digest and expiry, then applies the same user-scoped tools and guardrails as JWT clients. Revocation removes the digest. Both new tables have row-level security enabled and are accessed through the backend database role.
+
 ## System boundaries
 
 ```mermaid

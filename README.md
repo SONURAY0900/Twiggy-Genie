@@ -27,7 +27,7 @@ Select **Reorder** in history to rebuild the cart at current prices. Confirm rep
 
 Mobile walkthrough · [Diet](docs/screenshots/diet.png) · [Preferences](docs/screenshots/preferences.png) · [Delivery pin](docs/screenshots/address.png) with map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
 
-First-time accounts go to `/onboarding`. Select a diet, allergen exclusions and a budget, then choose a delivery pin. Search a public locality or landmark with Enter, select a city, or use device location. If permission is denied the picker starts in Bengaluru. Drag the pin, click the map or use arrow keys to pan and choose **Use map centre**. Enter the flat and street separately. The app saves one active delivery address with the profile. Use **Account → Change address** to edit it.
+First-time accounts go to `/onboarding`. Select a diet, allergen exclusions and a budget, then choose a delivery pin. Search a public locality or landmark with Enter, select a city, or use device location. If permission is denied the picker starts in Bengaluru. Drag the pin, click the map or use arrow keys to pan and choose **Use map centre**. Enter the flat and street separately. Use **Account → Saved addresses** to add, edit or remove addresses and select a default. Changing the default city clears your cart and starts a new chat. Choose another default before deleting the current one.
 
 The API accepts pins within 30 km of Bengaluru, Mumbai, Delhi, Chennai, Hyderabad or Pune. Try Ranchi to see the unsupported-area message. Changing cities clears the current cart. Saving profile changes requires a fresh order preview.
 
@@ -87,9 +87,17 @@ Use the interactive [FastAPI docs](http://localhost:8000/docs) for request field
 5. POST `/api/orders/preview` returns a five-minute confirmation. Show the preview and wait for consent before sending `{"confirmation_id":"<id>","confirmed":true}` to POST `/api/orders`. Include `accept_over_budget: true` only when explicitly authorized. For SECOND_APPROVAL_REQUIRED, ask again and repeat with `second_approval: true` after the second approval.
 6. GET `/api/orders` lists orders. GET `/api/orders/{order_id}` returns items and history. Reads advance the simulation at 5%, 15%, 65% and 100% of the estimated duration. POST `/api/orders/{order_id}/cancel` works while placed or accepted.
 
+## Profile and MCP access
+
+[Desktop profile](docs/screenshots/profile-1440.jpg) · [Mobile profile](docs/screenshots/profile-360.jpg)
+
+Open **Account** to edit your name, contact phone and food preferences. The sign-in email is read-only. **Sign out** ends this browser session. Run the Alembic upgrade above before using the updated API with an older installation.
+
+Under **MCP access**, generate a token and copy it before closing the dialog. Only one token can be active per account. It expires after 30 days for registered accounts or one day for evaluation profiles. Signing out leaves the client connected. Revoke the token to disconnect it. Only share the token with a trusted MCP client because it can use all eight tools, including ordering and cancellation.
+
 ## MCP client setup
 
-Start the backend above with a seeded database and JWT_SECRET. In a separate PowerShell session, create a fresh evaluation account. Keep the returned token private.
+For a registered account, use the token from **Account → MCP access** with the Inspector instructions below. For a separate evaluation account, start the backend with a seeded database and JWT_SECRET and run the following in PowerShell. Keep the returned token private.
 
 ```powershell
 $base = "http://127.0.0.1:8000"
@@ -201,6 +209,8 @@ The [Render Blueprint](render.yaml) passed schema validation. Public deployment 
 Set `TWIGGY_MENU_TEST=1` with the disposable database configuration described above and run `npm.cmd test -- tests/catalogue.spec.ts` in frontend to verify search, menu restrictions, quantity updates and switching restaurants.
 
 ## AI usage log
+
+Codex assisted with account editing, the saved address book, the Windows database driver fallback, scoped MCP token issuance and revocation, migrations and browser tests.
 
 Codex assisted with order history, the delivery map, simulated rider, ETA window, reconnect tests and transactional reorder.
 

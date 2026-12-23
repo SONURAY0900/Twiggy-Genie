@@ -336,6 +336,9 @@ test("account validates and updates contact metadata and signs out", async ({
   page,
 }) => {
   await page.route("**/api/addresses", (r) => r.fulfill({ json: [] }));
+  await page.route("**/api/mcp-token", (r) =>
+    r.fulfill({ body: "null", contentType: "application/json" }),
+  );
   let saved;
   await page.route("**/auth/v1/user", (r) => {
     saved = r.request().postDataJSON().data;

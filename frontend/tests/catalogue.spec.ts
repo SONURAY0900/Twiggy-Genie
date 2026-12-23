@@ -238,3 +238,46 @@ test("address book adds, switches, edits and removes a saved pin", async ({
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(360);
 });
+
+test("account displays a token once, copies and revokes it", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", {
+      value: {
+        writeText: async (value: string) => {
+          if (!value.startsWith("twg_mcp_")) throw new Error("Wrong token");
+        },
+      },
+    }),
+  );
+  await page.goto("/profile");
+  const create = page.getByRole("button", { name: "Generate MCP token" });
+  await expect(create).toBeEnabled();
+  await expect(page.getByText("Default", { exact: true })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1440, 360]) {
+    await page.setViewportSize({ width, height: width === 360 ? 1460 : 960 });
+    await page.screenshot({
+      path: "test-results/profile-" + width + ".jpg",
+      fullPage: true,
+    });
+    expect(
+      await page.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await create.click();
+  await expect(page.getByLabel("Bearer token")).toBeVisible();
+  await page.getByText("Copy token").click();
+  await expect(page.getByText("Token copied.")).toBeVisible();
+  await page.getByText("Done", { exact: true }).click();
+  await page.reload();
+  await expect(page.getByLabel("Bearer token")).toHaveCount(0);
+  const revoke = page.getByRole("button", { name: "Revoke token" });
+  await revoke.click();
+  await page.getByText("Keep token").click();
+  await revoke.click();
+  await page.getByText("Yes, revoke").click();
+  await expect(create).toBeEnabled();
+  await expect(page.getByText("Token revoked.")).toBeVisible();
+});

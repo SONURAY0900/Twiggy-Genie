@@ -1,3 +1,4 @@
+import { McpToken } from "@/components/profile/McpToken";
 import { AddressBook } from "@/components/profile/AddressBook";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -115,7 +116,10 @@ export function Profile({ edit }: { edit: () => void }) {
         </button>
       </div>
       <div className="profileGrid">
-        <Contact />
+        <div className="stack">
+          <Contact />
+          <McpToken />
+        </div>
         <div className="stack">
           <section className="receipt stack">
             <h2 className="row">
