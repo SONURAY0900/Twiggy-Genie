@@ -132,6 +132,17 @@ From backend run `.venv\Scripts\python -m scripts.mcp_smoke` against a running l
 - Pass an explicit whole-cart ceiling in rupees as `max_total` on add_to_cart or REST cart additions and quantity updates. For example, `{"dish_id":"D0001","max_total":350}` allows one ₹343 portion. A second portion fails even if the default budget is higher. The ceiling can only decrease until checkout or an empty cart. The separate max_price search filter limits individual dishes. Clients must supply the ceiling when the customer specifies one.
 - Only the latest preview is valid. Checkout checks the saved snapshot, including prices, quantities, allergens and ETA, along with the profile version and delivery address. Changing the cart or profile requires another preview. Concurrent checkouts serialize on the profile and cart locks.
 
+## Voice ordering
+
+Open `/genie` on localhost or HTTPS. Tap the mic, allow microphone access, say your order and tap Stop. Check the transcript, edit it if necessary and press Send. Cancel discards a recording. The browser stops recording after 60 seconds.
+
+Enable **Read replies aloud** for new replies. The speaker starts muted. Tap it again to stop playback. Starting a recording also stops playback.
+
+Both endpoints require the same bearer token as chat and use the backend's `GROQ_API_KEY`.
+
+- POST `/api/voice/transcribe` accepts a multipart `file` up to 5 MiB and returns `{"text":"..."}` from Whisper Large V3 Turbo.
+- POST `/api/voice/speak` accepts `{"text":"..."}` up to 200 characters and returns WAV audio. The Groq organization admin must accept the [Orpheus model terms](https://console.groq.com/playground?model=canopylabs%2Forpheus-v1-english) before first use. When synthesis fails, the browser tries its own speech service. Voice availability varies by device.
+
 ## Genie chat API
 
 Open `/genie` after onboarding. Try a suggested prompt, expand the tool trace and check the cart before confirming. Reloading the tab restores the current thread. If the stream drops, reload the conversation and check Orders before sending another request.
@@ -219,6 +230,8 @@ The [Render Blueprint](render.yaml) passed schema validation. Public deployment 
 Set `TWIGGY_MENU_TEST=1` with the disposable database configuration described above and run `npm.cmd test -- tests/catalogue.spec.ts` in frontend to verify search, menu restrictions, quantity updates and switching restaurants.
 
 ## AI usage log
+
+Codex helped implement the microphone, Whisper transcription, Orpheus speech, browser fallback and automated tests. Synthetic audio was used to verify transcription. Live Orpheus playback requires model terms acceptance.
 
 Codex helped implement the Genie chat interface, SSE compatibility, approval handling and conversation recovery. Checks included a live Groq order with a local test database and browser tests for expiry, high-value approval and interrupted streams.
 

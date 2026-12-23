@@ -29,3 +29,33 @@ def test_transcription(client, monkeypatch):
     assert client.post(url, headers=headers, files=clip()).json() == {
         "text": "Order dosa"
     }
+
+
+def test_speech(client, monkeypatch):
+    url = "/api/voice/speak"
+    headers = account(client)
+    body = {"text": "One dosa"}
+    assert client.post(url, json=body).status_code == 401
+    for text in ["   ", "a" * 201]:
+        assert client.post(url, headers=headers, json={"text": text}).status_code == 422
+    responses = iter(
+        [
+            httpx.Response(200, content=b"RIFF1234WAVE"),
+            httpx.Response(429, text="private"),
+            httpx.Response(200, content=b"invalid"),
+        ]
+    )
+
+    async def respond(self, url, **kwargs):
+        assert url.endswith("/audio/speech")
+        assert kwargs["json"]["input"] == "One dosa"
+        return next(responses)
+
+    monkeypatch.setenv("GROQ_API_KEY", "test-only")
+    monkeypatch.setattr(httpx.AsyncClient, "post", respond)
+    result = client.post(url, headers=headers, json=body)
+    assert result.headers["content-type"] == "audio/wav"
+    assert result.headers["cache-control"] == "no-store"
+    limited = client.post(url, headers=headers, json=body)
+    assert limited.status_code == 429 and "private" not in limited.text
+    assert client.post(url, headers=headers, json=body).status_code == 502

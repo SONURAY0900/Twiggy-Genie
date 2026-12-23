@@ -10,7 +10,10 @@ const formats = [
 ];
 type Phase = "idle" | "requesting" | "recording" | "transcribing";
 
-export function useRecorder(review: (text: string) => void) {
+export function useRecorder(
+  review: (text: string) => void,
+  stopAudio: () => void,
+) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [notice, setNotice] = useState("");
   const action = useRef<AbortController | null>(null);
@@ -22,6 +25,7 @@ export function useRecorder(review: (text: string) => void) {
     setNotice("");
   }
   async function start() {
+    stopAudio();
     setNotice("");
     if (
       !navigator.mediaDevices?.getUserMedia ||

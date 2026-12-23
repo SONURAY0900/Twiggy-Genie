@@ -1,6 +1,8 @@
 import { useRef, useState } from "react";
 import {
   ArrowUp,
+  Volume2,
+  VolumeX,
   Flame,
   Leaf,
   LoaderCircle,
@@ -15,6 +17,7 @@ import { diets } from "@/api/profile";
 import { useProfile } from "@/hooks/useProfile";
 import { useChat } from "@/hooks/useChat";
 import { useRecorder } from "@/hooks/useRecorder";
+import { useSpeaker } from "@/hooks/useSpeaker";
 import { VoiceButton } from "@/components/genie/VoiceButton";
 import { MessageList } from "@/components/genie/MessageList";
 import { ChatCart } from "@/components/genie/ChatCart";
@@ -49,6 +52,7 @@ export function Genie({
   preferences: () => void;
   openCart: () => void;
 }) {
+  const speaker = useSpeaker();
   const {
     turns,
     busy,
@@ -58,14 +62,14 @@ export function Genie({
     loading,
     error,
     retry,
-  } = useChat();
+  } = useChat(speaker);
   const { profile } = useProfile();
   const [value, type] = useState("");
   const field = useRef<HTMLTextAreaElement>(null);
   const mic = useRecorder((text) => {
     type((previous) => [previous.trim(), text].filter(Boolean).join(" "));
     field.current?.focus();
-  });
+  }, speaker.stop);
   const locked = chatLocked || mic.active;
   const active = turns.length > 0;
   if (loading || error)
@@ -107,6 +111,7 @@ export function Genie({
               onClick={() => {
                 type("");
                 mic.clear();
+                speaker.stop();
                 startOver();
                 field.current?.focus();
               }}
@@ -141,7 +146,10 @@ export function Genie({
       )}
       {active && <ChatCart open={openCart} />}
       <div className="composer">
-        {(mic.active || mic.notice || value.length > 1500) && (
+        {(mic.active ||
+          mic.notice ||
+          speaker.notice ||
+          value.length > 1500) && (
           <div className="row between voiceNotice" role="status">
             {mic.phase === "recording"
               ? "Recording · Stop to review (60s max)"
@@ -151,7 +159,7 @@ export function Genie({
                   ? "Transcribing…"
                   : value.length > 1500
                     ? "Shorten your message to 1,500 characters."
-                    : mic.notice}
+                    : mic.notice || speaker.notice}
             {mic.active && (
               <button className="textlink" onClick={mic.cancel}>
                 Cancel
@@ -195,6 +203,15 @@ export function Genie({
               : ""}
           </button>
           <div className="row voiceActions">
+            <button
+              className="voiceControl"
+              aria-pressed={speaker.enabled}
+              aria-label="Read replies aloud"
+              title={speaker.enabled ? "Mute replies" : "Read replies aloud"}
+              onClick={speaker.toggle}
+            >
+              {speaker.enabled ? <Volume2 size={19} /> : <VolumeX size={19} />}
+            </button>
             <VoiceButton mic={mic} disabled={chatLocked} />
             <button
               className="cta ask"

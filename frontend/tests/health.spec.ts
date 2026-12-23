@@ -590,3 +590,93 @@ test("voice denial keeps typing available", async ({ page }) => {
   await expect(page.getByText(/Microphone blocked/)).toBeVisible();
   await expect(page.getByLabel("Message Genie")).toBeEditable();
 });
+
+test("voice reads only new replies, falls back on rate limit and stops before mic access", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "speechSynthesis", {
+      value: {
+        speak: (u: SpeechSynthesisUtterance) =>
+          (document.body.dataset.read = u.text),
+        cancel: () => (document.body.dataset.read = "stopped"),
+      },
+    });
+    navigator.mediaDevices.getUserMedia = async () => {
+      document.body.dataset.beforeMic = document.body.dataset.read;
+      throw new DOMException("Denied", "NotAllowedError");
+    };
+  });
+  let requests = 0;
+  await page.route("**/api/chat", (r) =>
+    r.fulfill({
+      contentType: "text/event-stream",
+      body: 'event: token\ndata: {"text":"One dosa."}\n\nevent: done\ndata: {}\n\n',
+    }),
+  );
+  await page.route("**/api/voice/speak", (r) => {
+    requests++;
+    expect(r.request().postDataJSON()).toEqual({ text: "One dosa." });
+    return r.fulfill({ status: 429, json: { detail: "Busy" } });
+  });
+  await page.goto("/genie");
+  const speaker = page.getByLabel("Read replies aloud");
+  const field = page.getByLabel("Message Genie");
+  await expect(speaker).toHaveAttribute("aria-pressed", "false");
+  await field.fill("What did I order?");
+  await field.press("Enter");
+  await expect(page.getByText("One dosa.", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Send message")).toBeEnabled();
+  expect(requests).toBe(0);
+  await speaker.click();
+  await field.fill("Repeat");
+  await field.press("Enter");
+  await expect(page.locator("body")).toHaveAttribute("data-read", "One dosa.");
+  expect(requests).toBe(1);
+  await page.getByLabel("Record voice message").click();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-before-mic",
+    "stopped",
+  );
+  await speaker.click();
+  await expect(speaker).toHaveAttribute("aria-pressed", "false");
+});
+
+test("voice plays WAV chunks in order and stops on mute", async ({ page }) => {
+  const reply = "Dosa ".repeat(39) + "and a cup of coffee.";
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = async function () {
+      const count = Number(document.body.dataset.played || 0) + 1;
+      document.body.dataset.played = String(count);
+      if (count === 1) this.dispatchEvent(new Event("ended"));
+    };
+    HTMLMediaElement.prototype.pause = function () {
+      document.body.dataset.paused = document.body.dataset.played;
+    };
+  });
+  await page.route("**/api/chat", (r) =>
+    r.fulfill({
+      contentType: "text/event-stream",
+      body:
+        "event: token\ndata: " +
+        JSON.stringify({ text: reply }) +
+        "\n\nevent: done\ndata: {}\n\n",
+    }),
+  );
+  const parts: string[] = [];
+  await page.route("**/api/voice/speak", (r) => {
+    parts.push(r.request().postDataJSON().text);
+    return r.fulfill({ contentType: "audio/wav", body: "test audio" });
+  });
+  await page.goto("/genie");
+  const speaker = page.getByLabel("Read replies aloud");
+  await speaker.click();
+  await page.getByLabel("Message Genie").fill("Read my order");
+  await page.getByLabel("Send message").click();
+  await expect(page.locator("body")).toHaveAttribute("data-played", "2");
+  expect(parts.every((part) => part.length <= 200)).toBe(true);
+  expect(parts.join(" ")).toBe(reply);
+  await speaker.click();
+  await expect(page.locator("body")).toHaveAttribute("data-paused", "2");
+});

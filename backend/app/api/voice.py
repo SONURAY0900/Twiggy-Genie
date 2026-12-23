@@ -3,8 +3,8 @@
 import os
 
 import httpx
-from fastapi import APIRouter, HTTPException, UploadFile
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, Response, UploadFile
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.api.auth import User
 
@@ -67,3 +67,34 @@ async def transcribe(uid: User, file: UploadFile) -> Transcript:
     if not text:
         raise HTTPException(422, "No speech detected. Please record again.")
     return Transcript(text=text)
+
+
+class Speech(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    text: str = Field(min_length=1, max_length=200)
+
+
+@router.post(
+    "/speak",
+    response_class=Response,
+    responses={
+        200: {
+            "content": {"audio/wav": {"schema": {"type": "string", "format": "binary"}}}
+        }
+    },
+)
+async def speak(uid: User, body: Speech) -> Response:
+    result = await audio(
+        "speech",
+        json={
+            "model": "canopylabs/orpheus-v1-english",
+            "voice": "troy",
+            "input": body.text,
+            "response_format": "wav",
+        },
+    )
+    if result.content[:4] != b"RIFF" or result.content[8:12] != b"WAVE":
+        raise HTTPException(502, "No playable audio received.")
+    return Response(
+        result.content, media_type="audio/wav", headers={"Cache-Control": "no-store"}
+    )

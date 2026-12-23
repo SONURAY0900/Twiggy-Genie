@@ -5,7 +5,10 @@ import { useCartBusy, updateCart, refreshCart } from "./useCart";
 import { restore, streamChat, type Turn, type Input } from "@/api/chat";
 import { problem } from "@/api/client";
 
-export function useChat() {
+export function useChat(speaker: {
+  stop: () => void;
+  read: (text: string) => Promise<void>;
+}) {
   const { conversation, busy } = useSession();
   const user = useAuth((s) => s.id);
   const cartBusy = useCartBusy();
@@ -31,6 +34,7 @@ export function useChat() {
       !navigator.onLine
     )
       return;
+    speaker.stop();
     const id = conversation ?? crypto.randomUUID();
     const key = ["thread", user, id];
     const previous: Turn[] = [...turns, { role: "user", content: text }];
@@ -93,6 +97,7 @@ export function useChat() {
           paint();
         },
       );
+      void speaker.read(reply.content);
     } catch (err) {
       reply = {
         role: "assistant",

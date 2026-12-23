@@ -155,6 +155,12 @@ The server releases the turn reservation on interruption. A three-minute lease b
 
 Groq calls a typed intent parser through LangChain. The graph handles direct yes or no replies before inference and chooses tools through an authenticated Python MCP client. The client uses HTTPX ASGI transport within FastAPI. Cart substitutions execute in one database transaction. The graph uses the current cart to resolve quantity changes and refuses ambiguous edits. User-facing order summaries come from structured MCP responses.
 
+## Voice input and output
+
+MediaRecorder selects a supported audio format. Stopping releases the microphone and sends the clip to the authenticated FastAPI transcription route. The server forwards it to Groq Whisper under a generic filename. The app stores no audio in PostgreSQL. Transcripts enter an editable draft. Only a user submission enters the chat workflow and its order safeguards.
+
+The speaker reads completed replies only when enabled. React sends chunks of up to 200 Unicode code points sequentially to the Orpheus route and releases each WAV object URL after playback. Failed chunks and the rest of that reply use browser speech synthesis when available. Muting, recording, starting another turn or leaving Genie cancels pending playback.
+
 ## Trade-offs and verification
 
 One backend simplifies deployment and shares the same policy code across REST and MCP. It scales chat and commerce together. HTTP calls add latency but exercise the same contract as external clients. Timestamp simulation avoids a worker, with events materialized on access. PostgreSQL stores durable state while the browser caches display data.
