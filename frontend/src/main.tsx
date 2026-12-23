@@ -17,8 +17,8 @@ const Orders = lazy(() =>
 import { Checkout } from "./pages/Checkout";
 import { Sheet } from "./components/ui/Sheet";
 
-import { Chat } from "./components/chat/Chat";
-import { loadChat } from "./stores/session";
+import { Genie } from "./pages/Genie";
+
 import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { queryClient } from "./store/auth";
@@ -33,9 +33,7 @@ import "./pages/market.css";
 import "./components/food/cart.css";
 function App() {
   const go = useNavigate();
-  useEffect(() => {
-    void loadChat();
-  }, []);
+
   const [panel, open] = useState("");
   const { data: cart } = useCart();
   const count = cart?.items.reduce((n, item) => n + item.quantity, 0) || 0;
@@ -61,7 +59,10 @@ function App() {
             <Route
               path="genie"
               element={
-                <Chat preferences={preferences} openCart={() => open("cart")} />
+                <Genie
+                  preferences={preferences}
+                  openCart={() => open("cart")}
+                />
               }
             />
             <Route path="orders/:id" element={<Tracking />} />{" "}

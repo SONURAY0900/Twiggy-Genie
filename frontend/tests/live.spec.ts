@@ -30,6 +30,15 @@ test("real guest order through Groq, MCP, tracking and cancellation", async ({
   await expect(page.getByText(/Mysore Masala Dosa/).first()).toBeVisible();
   const basket = page.getByRole("button", { name: /View cart · ₹/ });
   await expect(basket).toContainText("Mysore Masala Dosa");
+  await page.reload();
+  await expect(page.getByText("Order preview", { exact: true })).toBeVisible();
+  for (const width of [1440, 360]) {
+    await page.setViewportSize({ width, height: width === 360 ? 1060 : 960 });
+    await page.screenshot({ path: "test-results/genie-" + width + ".jpg" });
+    expect(
+      await page.evaluate(() => document.body.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
   await page.getByText("Yes, confirm").click();
   await expect(page.getByText(/placed for/)).toBeVisible({ timeout: 15000 });
   await expect(basket).toHaveCount(0);

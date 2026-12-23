@@ -40,40 +40,78 @@ test("API health and profile preferences", async ({ page, request }) => {
     "true",
   );
 });
+
 test("streamed preview requires approval", async ({ page }) => {
+  const cart = {
+    items: [{ dish_id: "D0001", quantity: 1, name: "Dosa", price: 343 }],
+    version: 2,
+    total: 343,
+    restaurant_id: "R001",
+    eta_minutes: 32,
+  };
   const messages: string[] = [];
+  const stream = (events: [string, unknown][]) => ({
+    contentType: "text/event-stream",
+    body: events
+      .map(
+        ([e, d]) =>
+          "event: " + e + "\r\ndata: " + JSON.stringify(d) + "\r\n\r\n",
+      )
+      .join(""),
+  });
+  let id = "";
   await page.route("**/api/chat", (r) => {
-    messages.push(r.request().postDataJSON().message);
-    const data = [
-      ["conversation", { conversation_id: "abc" }],
-      ["tool_started", { name: "view_cart" }],
-      ["tool_completed", { name: "view_cart", ok: true }],
-      [
-        "message_delta",
-        { text: messages.length === 1 ? "Place this order?" : "Order placed." },
-      ],
-      ["done", {}],
-    ];
-    return r.fulfill({
-      contentType: "text/event-stream",
-      body: data
-        .map(
-          ([e, d]) =>
-            "event: " + e + "\r\ndata: " + JSON.stringify(d) + "\r\n\r\n",
-        )
-        .join(""),
+    const body = r.request().postDataJSON();
+    id = body.thread_id;
+    messages.push(body.message);
+    return r.fulfill(
+      stream([
+        ["thread", { thread_id: id }],
+        ["tool_start", { name: "view_cart", args: {} }],
+        ["tool_end", { name: "view_cart", ok: true, summary: "Total ₹343" }],
+        ["cart", { cart }],
+        [
+          "preview",
+          {
+            ...cart,
+            address: "Test street",
+            second: false,
+            confirmation_id: "handle",
+            expires_at: new Date(Date.now() + 60000).toISOString(),
+          },
+        ],
+        ["token", { text: "Place this order?" }],
+        ["done", {}],
+      ]),
+    );
+  });
+  await page.route("**/api/chat/confirm", (r) => {
+    const body = r.request().postDataJSON();
+    expect(body).toEqual({
+      thread_id: id,
+      confirmation_id: "handle",
+      confirm_high_value: false,
+      cancel: false,
     });
+    messages.push("confirmed");
+    return r.fulfill(
+      stream([
+        ["token", { text: "Order " }],
+        ["token", { text: "placed." }],
+        ["done", {}],
+      ]),
+    );
   });
   await page.goto("/genie");
   await page.getByText("Something spicy").click();
   await page.getByRole("button", { name: "Send message" }).click();
-  await expect(page.getByText("Place this order?")).toBeVisible();
+  await expect(page.getByText("Order preview")).toBeVisible();
   expect(messages.length).toBe(1);
   await page.getByText("1 tool call").click();
   await expect(page.getByText("view_cart")).toBeVisible();
   await page.getByText("Yes, confirm").click();
   await expect(page.getByText("Order placed.")).toBeVisible();
-  expect(messages[1]).toBe("yes");
+  expect(messages[1]).toBe("confirmed");
 });
 test("browse menus on mobile", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
