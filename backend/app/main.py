@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from starlette.routing import Route
 
-from app.api import auth, cart, catalogue, chat, geo, orders, tracking
+from app.api import addresses, auth, cart, catalogue, chat, geo, orders, tracking
 from app.mcp_server.server import Endpoint, lifespan
 
 
@@ -23,6 +23,7 @@ app.include_router(cart.router, prefix="/api")
 app.include_router(catalogue.router, prefix="/api")
 app.include_router(geo.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
+app.include_router(addresses.router, prefix="/api")
 app.include_router(chat.router, prefix="/api")
 app.add_middleware(
     CORSMiddleware,

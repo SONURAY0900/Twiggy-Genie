@@ -165,7 +165,7 @@ def save(db, uid, profile):
             "UPDATE twiggy.carts SET version=version+1, restaurant_id=NULL,max_total_paise=NULL WHERE user_id=:uid",
             uid=uid,
         )
-    return query(
+    saved = query(
         db,
         """INSERT INTO twiggy.profiles AS p(user_id,city,address,lat,lng,diet,allergens,budget_paise)
         VALUES (:uid,:city,:address,:lat,:lng,:diet,:allergens,:budget*100)
@@ -175,6 +175,14 @@ def save(db, uid, profile):
         uid=uid,
         **profile.model_dump(),
     ).one()
+    query(
+        db,
+        """INSERT INTO twiggy.addresses(user_id,city,address,lat,lng)
+        VALUES(:uid,:city,:address,:lat,:lng) ON CONFLICT DO NOTHING""",
+        uid=uid,
+        **profile.model_dump(),
+    )
+    return saved
 
 
 def secret():
