@@ -40,6 +40,9 @@ export function Account({ close }: { close: () => void }) {
         allergens,
       });
       queryClient.setQueryData(key, saved);
+      void queryClient.invalidateQueries({
+        queryKey: ["addresses", profile.user_id],
+      });
       if (changedCity) startOver();
       void refreshCart();
       close();

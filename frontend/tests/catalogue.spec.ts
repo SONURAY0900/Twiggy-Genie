@@ -207,3 +207,34 @@ test("checkout invalidates a changed preview and places a single order", async (
   expect(submissions).toHaveLength(1);
   await page.getByText("Cancel preview").click();
 });
+
+test("address book adds, switches, edits and removes a saved pin", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 900 });
+  await page.goto("/profile");
+  await page.getByRole("button", { name: "Add address" }).click();
+  await page.getByLabel("Delivery city").selectOption("Pune");
+  await page.getByLabel("Flat or building").fill("Office 5");
+  await page.getByLabel("Street and area").fill("Camp");
+  await page.getByText("Save address").click();
+  await page.getByText("Make default").click();
+  await expect(page.getByText(/Switching to Pune/)).toBeVisible();
+  await page.getByText("Use this address").click();
+  await expect(
+    page.getByRole("button", { name: "Pune", exact: true }),
+  ).toBeVisible();
+  await page.reload();
+  const first = page.locator(".savedPin").first();
+  await expect(first).toContainText("Office 5");
+  await first.getByText("Edit", { exact: true }).click();
+  await page.getByLabel("Flat or building").fill("Office 6");
+  await page.getByText("Save address").click();
+  await expect(first).toContainText("Office 6");
+  await page.getByText("Remove", { exact: true }).click();
+  await page.getByRole("button", { name: "Remove address" }).click();
+  await expect(page.locator(".savedPin")).toHaveCount(1);
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+});

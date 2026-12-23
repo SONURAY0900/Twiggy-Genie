@@ -1,8 +1,9 @@
+import { AddressBook } from "@/components/profile/AddressBook";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { LogOut, MapPin, SlidersHorizontal, UserRound } from "lucide-react";
+import { LogOut, SlidersHorizontal, UserRound } from "lucide-react";
 import { auth, signOut, useAuth } from "@/store/auth";
 import { useProfile } from "@/hooks/useProfile";
 import { diets } from "@/api/profile";
@@ -137,16 +138,7 @@ export function Profile({ edit }: { edit: () => void }) {
               Edit preferences
             </button>
           </section>
-          <section className="receipt stack">
-            <h2 className="row">
-              <MapPin />
-              Delivery address
-            </h2>
-            <p className="whitespace-pre-line">{profile.address}</p>
-            <button className="textlink w-fit" onClick={edit}>
-              Manage delivery
-            </button>
-          </section>
+          <AddressBook />
         </div>
       </div>
     </section>

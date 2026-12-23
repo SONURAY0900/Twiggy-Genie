@@ -335,6 +335,7 @@ test("history handles refresh errors and preserves pagination after viewing a re
 test("account validates and updates contact metadata and signs out", async ({
   page,
 }) => {
+  await page.route("**/api/addresses", (r) => r.fulfill({ json: [] }));
   let saved;
   await page.route("**/auth/v1/user", (r) => {
     saved = r.request().postDataJSON().data;
