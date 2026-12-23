@@ -1,0 +1,239 @@
+.onboard {
+  --accent: #c43a0c;
+  --field: #fffefa;
+  --tint: #fff2e8;
+  background: var(--paper);
+  color: var(--ink);
+  min-height: 100dvh;
+  padding-bottom: 48px;
+}
+html[data-theme="dark"] .onboard {
+  --ink: #fff7ea;
+  --paper: #211d1b;
+  --line: #58483f;
+  --muted: #ccbbb1;
+  --field: #302824;
+  --accent: #ff915f;
+  --tint: #412e22;
+  color-scheme: dark;
+}
+.setupHeader {
+  margin: auto;
+  width: min(94%, 1120px);
+  padding: 22px 0;
+}
+.setupHeader .icon,
+.setupHeader .exit,
+.onboard .pill {
+  color: var(--ink);
+  background: var(--field);
+  border: 1px solid var(--line);
+}
+.setupHeader .exit {
+  font-weight: 600;
+  border-radius: 22px;
+  padding: 9px 16px;
+  font-size: 14px;
+}
+.setupBody {
+  max-width: 595px;
+  margin: clamp(12px, 3.8vh, 58px) auto 0;
+  padding: 0 22px;
+}
+.setupIntro {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 550;
+}
+.setupBody ol {
+  display: flex;
+  gap: 7px;
+  margin: 14px 0 28px;
+}
+.setupBody li {
+  border-top: 4px solid var(--line);
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 1;
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 650;
+}
+.setupBody li.past {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.setupBody h1 {
+  font-size: clamp(30px, 4vw, 43px);
+  letter-spacing: -0.05em;
+  outline: 0;
+}
+.setupHint {
+  color: var(--muted);
+  margin: 10px 0 22px;
+  font-size: 15px;
+}
+.dietRows {
+  display: grid;
+  gap: 10px;
+}
+.dietChoice,
+.allergenGrid label {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  border: 1px solid var(--line);
+  background: var(--field);
+  border-radius: 17px;
+  padding: 14px 16px;
+  cursor: pointer;
+  font-size: 17px;
+  position: relative;
+}
+.dietChoice input,
+.allergenGrid input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.onboard label:has(input:checked),
+.onboard .pill[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.onboard label:has(input:focus-visible) {
+  outline: 3px solid #ffab75;
+  outline-offset: 2px;
+}
+.dietChoice small {
+  display: block;
+  font-weight: 450;
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 2px;
+}
+.dietArt,
+.choiceMark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.dietArt {
+  background: #e0f3db;
+  color: #267545;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+}
+.nonveg .dietArt {
+  background: #ffe3df;
+  color: #b32421;
+}
+.eggetarian .dietArt {
+  background: #fff0c3;
+  color: #9d6005;
+}
+.choiceMark {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  border: 1px solid var(--muted);
+  margin-left: auto;
+}
+input:checked ~ .choiceMark {
+  background: var(--accent);
+  color: var(--paper);
+  border-color: transparent;
+}
+.allergenGrid {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 34px;
+}
+.allergenGrid label {
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 23px;
+  font-size: 15px;
+  gap: 6px;
+}
+.budgetLabel {
+  display: block;
+  font-size: 17px;
+}
+.budgetLabel input {
+  background: var(--field);
+  color: var(--ink);
+  font-weight: 650;
+  font-size: 21px;
+  margin: 12px 0;
+}
+.setupButtons {
+  margin-top: 26px;
+}
+.setupButtons .cta {
+  flex: 1;
+  min-height: 50px;
+  border-radius: 16px;
+}
+.setupButtons .cta:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+.setupButtons .back {
+  font-size: 15px;
+  font-weight: 650;
+  padding: 12px;
+}
+.onboard .error {
+  margin-top: 10px;
+}
+.mapLoading {
+  height: 220px;
+  background: var(--tint);
+  display: grid;
+  place-items: center;
+  border-radius: 18px;
+}
+html[data-theme="dark"] .onboard .cta {
+  color: #271d14;
+  background: #ff915f;
+}
+@media (max-width: 520px) {
+  .setupHeader {
+    padding: 16px 6px;
+  }
+  .setupBody {
+    padding: 0 18px;
+  }
+  .setupHeader .brand {
+    font-size: 19px;
+  }
+  .setupHeader .exit {
+    padding: 8px 11px;
+  }
+  .dietChoice {
+    padding: 12px;
+    gap: 10px;
+    font-size: 16px;
+  }
+  .dietChoice small {
+    font-size: 13px;
+  }
+  .dietArt {
+    width: 38px;
+    height: 38px;
+  }
+  .setupBody li {
+    font-size: 12px;
+  }
+  .setupBody ol {
+    margin-bottom: 22px;
+  }
+}

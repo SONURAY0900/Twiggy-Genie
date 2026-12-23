@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth, signOut } from "@/store/auth";
 import { useProfile } from "@/hooks/useProfile";
-import { Account } from "../Account";
+import { Onboarding } from "@/pages/Onboarding";
 
 export function Waiting() {
   const [slow, set] = useState(false);
@@ -21,6 +21,7 @@ export function Waiting() {
   );
 }
 export function ProtectedRoute() {
+  const { pathname } = useLocation();
   const { id, ready } = useAuth();
   const { isPending, error, refetch, setup } = useProfile();
   if (!ready) return <Waiting />;
@@ -36,6 +37,12 @@ export function ProtectedRoute() {
       </main>
     );
   if (isPending) return <Waiting />;
-  if (setup) return <Account close={() => void refetch()} />;
+  if (setup)
+    return pathname === "/onboarding" ? (
+      <Onboarding />
+    ) : (
+      <Navigate to="/onboarding" replace />
+    );
+  if (pathname === "/onboarding") return <Navigate to="/" replace />;
   return <Outlet />;
 }

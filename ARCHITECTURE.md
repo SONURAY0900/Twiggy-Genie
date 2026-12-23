@@ -39,6 +39,14 @@ React and TypeScript render the chat, menus and orders. Tailwind and CSS style t
 
 The order detail view and chat tracking banner use authenticated fetch streams at `GET /api/orders/{order_id}/stream`. The server checks ownership before streaming, sends the initial status and checks for changes every ten seconds. Each check uses a short transaction. The stream closes on delivery, cancellation or after five minutes. The browser retries unfinished streams after three seconds. This avoids a separate worker but adds database reads per open view and up to ten seconds of delay.
 
+## Delivery locations
+
+React Router keeps incomplete profiles on the three-step setup page. React Leaflet passes the chosen coordinates to the authenticated `GET /api/geo/serviceability` endpoint. FastAPI uses the same Haversine calculation as the ETA service. It independently validates the nearest city and 30 km radius on profile writes and when loading profiles for commerce. The current label, flat, street and optional landmark share a printable multi-line address snapshot. Existing single-line addresses remain readable.
+
+The authenticated `GET /api/geo/search` proxy forwards only submitted place queries to Nominatim. The single-process server limits upstream calls to one per second and retains up to 512 results for 24 hours. Set `GEOCODER_URL` to switch to a compatible provider. Multiple workers would require a shared limiter and cache. Do not use the public service for per-keystroke autocomplete.
+
+Changing cities locks the profile, removes that user's cart items and resets the restaurant and spending limit in one transaction. Profile version changes invalidate earlier checkout confirmations even within a city.
+
 ## Identity and tools
 
 Verify Supabase user tokens and separately issued evaluation tokens with distinct validation rules. Resolve both to an internal user ID. Derive ownership from the verified token on every request. Scope conversations, checkpoints, carts, confirmations, orders and event streams by that ID. Keep credentials and raw restaurant descriptions outside model context.

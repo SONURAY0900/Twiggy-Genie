@@ -10,17 +10,17 @@ const AddressPicker = lazy(() =>
   import("./map/AddressPicker").then((m) => ({ default: m.AddressPicker })),
 );
 export function Account({ close }: { close: () => void }) {
-  const { profile, setup, key } = useProfile();
+  const { profile, key } = useProfile();
   const email = useAuth((s) => s.email);
   const [p, set] = useState(profile);
   const [busy, wait] = useState(false);
   const [error, report] = useState("");
 
-  const [editing, toggle] = useState(setup);
-  const delivery = useAddress(setup ? undefined : profile);
+  const [editing, toggle] = useState(false);
+  const delivery = useAddress(profile);
   const sending = useSession((s) => s.busy);
   const changedCity =
-    editing && !setup && delivery.city && delivery.city !== profile.city;
+    editing && delivery.city && delivery.city !== profile.city;
   async function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy || sending) return;
@@ -40,7 +40,7 @@ export function Account({ close }: { close: () => void }) {
       });
       queryClient.setQueryData(key, saved);
       if (changedCity) startOver();
-      if (!setup) void refreshCart();
+      void refreshCart();
       close();
     } catch (err) {
       report(problem(err));
@@ -52,8 +52,8 @@ export function Account({ close }: { close: () => void }) {
     <Sheet
       close={close}
       wide={editing}
-      dismissible={!setup}
-      title={setup ? "Set up your profile" : "Delivery & preferences"}
+      dismissible={!busy}
+      title="Delivery & preferences"
     >
       <form className="stack" onSubmit={save}>
         <p className="muted">{email}</p>

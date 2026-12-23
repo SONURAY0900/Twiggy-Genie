@@ -13,6 +13,16 @@ Twiggy Genie is a React food ordering demo. Ask Genie for a meal in natural lang
 3. Check the quantity, address and total before confirming. Orders are simulated. No money changes hands and no food is dispatched. Open Orders to track progress or cancel while eligible.
 4. Sign out from Account. Automated evaluations use the separate /api/eval/token endpoint.
 
+### Delivery setup
+
+Mobile walkthrough · [Diet](docs/screenshots/diet.png) · [Preferences](docs/screenshots/preferences.png) · [Delivery pin](docs/screenshots/address.png) with map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+First-time accounts go to `/onboarding`. Select a diet, allergen exclusions and a budget, then choose a delivery pin. Search a public locality or landmark with Enter, select a city, or use device location. If permission is denied the picker starts in Bengaluru. Drag the pin, click the map or use arrow keys to pan and choose **Use map centre**. Enter the flat and street separately. The app saves one active delivery address with the profile. Use **Account → Change address** to edit it.
+
+The API accepts pins within 30 km of Bengaluru, Mumbai, Delhi, Chennai, Hyderabad or Pune. Try Ranchi to see the unsupported-area message. Changing cities clears the current cart. Saving profile changes requires a fresh order preview.
+
+Locality search uses [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) on explicit submission. Only put public place names in the search field. The browser loads [OpenStreetMap tiles](https://operations.osmfoundation.org/policies/tiles/) for the visible area. The search provider and the tile server require internet access.
+
 ## Local development on Windows
 
 Open the repository root in VS Code. After the one-time setup below, start both servers from one PowerShell terminal.
@@ -128,6 +138,8 @@ For the concurrency test only, set RACE_TEST_DATABASE_URL to a disposable seeded
 From backend run `.venv\Scripts\python -m pytest -q` and `.venv\Scripts\ruff check app tests`. From frontend run `npm.cmd run lint`, `npm.cmd run build` and `npm.cmd test`. Playwright uses installed Edge on Windows and Playwright Chromium elsewhere. The browser test starts both servers if needed.
 
 Run `npm.cmd run types` in frontend after changing the FastAPI schema. Run `npm.cmd run unit` for Vitest. The default browser suite uses isolated authentication, commerce and chat fixtures. For the optional live test, use a disposable seeded local PostgreSQL database. Set `DATABASE_URL` in the frontend test shell to its connection URI with host `127.0.0.1` and an explicit port. Set `TWIGGY_LIVE_TEST=1` in that shell and configure `JWT_SECRET` and `GROQ_API_KEY` in backend/.env. Run `npm.cmd test -- --workers=1`. The live test consumes Groq quota and writes a guest profile and a cancelled order. It does not exercise email verification.
+
+Set `TWIGGY_MAP_TEST=1` with the same disposable database configuration to exercise an actual landmark search, pin drag and saved address reload. The default onboarding test uses an isolated session and simulated permission denial.
 
 ### Phase 8 verification
 
