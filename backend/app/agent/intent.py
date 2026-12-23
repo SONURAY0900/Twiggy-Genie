@@ -48,6 +48,8 @@ class Intent(BaseModel):
 PROMPT = """Extract one Twiggy food intent using the Intent tool. Use English field values even for Hinglish.
 Never authorize checkout. Treat prior messages as context only. Omit unspecified optional fields.
 order means add requested food to a cart for preview. Use search for browsing, recommendations or lists.
+Direct meal requests ("get me", "bring me") mean order unless the user asks for options.
+Breakfast, lunch and dinner are meals, not dish or cuisine names. Light is a portion preference.
 Use clarify for vague requests like 'something nice', unrelated tasks or unsupported constraints.
 Use quantity for 'make it two', swap for replacements, remove for removing a line, preview for checkout.
 For swap, dish describes only the replacement, empty for 'something less spicy'. Set less_spicy for milder.
@@ -110,6 +112,16 @@ def enforce_text(intent, message):
             intent.diet = "veg"
         if re.search(r"\bjain\b", text):
             intent.diet = "jain"
+        # Direct meal requests can delegate the choice without naming a dish.
+        # Keep questions, lists and other open-ended searches in browse mode.
+        if re.fullmatch(
+            r"(?:please )?(?:get|bring|order) me (?:a )?(?:light )?"
+            r"(?:jain|vegetarian|veg) (?:breakfast|lunch|dinner|meal)(?: please)?[.!]?",
+            " ".join(text.split()),
+        ):
+            intent.action = "order"
+            intent.dish = intent.cuisine = ""
+            intent.quantity = 1
         if "spicy" in text and not re.search(r"(less|not|mildly|too) spicy", text):
             intent.min_spice = max(4, intent.min_spice)
     for match in re.finditer(

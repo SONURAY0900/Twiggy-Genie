@@ -194,6 +194,9 @@ def workflow(tools, emit):
             ]
             if not eligible:
                 continue
+            if "light" in state["message"].casefold().split():
+                # No calorie data is available. Prefer single portions to large meals.
+                eligible.sort(key=lambda d: d["name"].endswith(("(Combo)", "(Large)")))
             if req.action == "search":
                 picks = eligible[:3]
                 emit("suggestions", {"restaurant": restaurant["name"], "dishes": picks})

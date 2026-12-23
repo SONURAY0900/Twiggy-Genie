@@ -44,3 +44,22 @@ def test_limits():
     )
     assert (intent.max_total, intent.max_eta, intent.exclude) == (300, 30, ["peanut"])
     assert enforce_text(Intent(action="order"), "no mystery").action == "clarify"
+
+
+def test_meal_delegation_and_browsing_are_distinct():
+    meal = enforce_text(
+        Intent(action="search", dish="lunch"), " Get me a light Jain lunch"
+    )
+    assert (meal.action, meal.diet, meal.dish, meal.quantity) == (
+        "order",
+        "jain",
+        "",
+        1,
+    )
+    for text in (
+        "get me a vegetarian dinner menu",
+        "show Jain lunch options",
+        "can you get me a Jain lunch?",
+        "get me a Jain lunch without soy",
+    ):
+        assert enforce_text(Intent(action="search"), text).action == "search"
