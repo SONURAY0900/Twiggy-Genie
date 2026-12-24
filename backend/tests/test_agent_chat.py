@@ -1,9 +1,42 @@
 import json
 
+import pytest
 from conftest import account
 
 from app.agent import intent
 from app.agent.graph import match_restaurants
+
+
+@pytest.mark.parametrize(
+    "city,dish,quantity,diet",
+    [
+        ("Pune", "Paneer Biryani", 10, "veg"),
+        ("Pune", "Chicken Biryani", 2, "nonveg"),
+        ("Delhi", "Chicken Biryani", 2, "nonveg"),
+    ],
+)
+def test_unavailable_meal_alternatives_are_browse_only(
+    client, monkeypatch, city, dish, quantity, diet
+):
+    async def parse(message, previous):
+        return intent.Intent(
+            action="order", dish=dish, quantity=quantity, exclude=["peanut"]
+        ), {}
+
+    monkeypatch.setattr(intent, "interpret", parse)
+    user = account(client, city=city, diet=diet)
+    first = dict(send(client, user, dish))
+    assert "preview" not in first and dish in first["message_delta"]["text"]
+    cid = first["conversation"]["conversation_id"]
+    next_turn = dict(send(client, user, "yes", cid))
+    assert next_turn["suggestions"]["quantity"] == quantity
+    for item in next_turn["suggestions"]["dishes"]:
+        assert dish.split()[0] in item["name"]
+        assert "peanut" not in item["allergens"]
+        assert f"₹{item['price'] * quantity:g}" in next_turn["message_delta"]["text"]
+    assert "preview" not in next_turn
+    assert "order" not in dict(send(client, user, "yes", cid))
+    assert not client.get("/api/cart", headers=user).json()["items"]
 
 
 def test_restaurant_branch_numbers_are_not_prefixes():

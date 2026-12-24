@@ -152,6 +152,8 @@ export function MessageList({
                       onClick={() =>
                         void controls.send(
                           "Order " +
+                            (t.suggestions?.quantity ?? 1) +
+                            " " +
                             d.name +
                             " from " +
                             t.suggestions?.restaurant,
@@ -159,9 +161,12 @@ export function MessageList({
                       }
                     >
                       <span>
+                        {(t.suggestions?.quantity ?? 1) > 1 &&
+                          t.suggestions?.quantity + " × "}
                         {d.name}
                         <small className="block">
-                          ₹{d.price} · {d.eta_minutes} min
+                          ₹{d.price * (t.suggestions?.quantity ?? 1)} ·{" "}
+                          {d.eta_minutes} min
                         </small>
                       </span>
                       <Plus size={18} />

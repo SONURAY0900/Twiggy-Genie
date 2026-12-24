@@ -17,7 +17,7 @@ export type Turn = {
   preview?: Confirmation &
     Action & { high_value: boolean; profile_version?: number };
   cancel_request?: Action & { cancel_order_id: string };
-  suggestions?: { restaurant: string; dishes: Dish[] };
+  suggestions?: { restaurant: string; dishes: Dish[]; quantity?: number };
   order?: Order;
   failed?: boolean;
 };

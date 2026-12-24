@@ -54,10 +54,15 @@ def workflow(tools, emit):
         msg = state["message"]
         memo = state["memory"].copy()
         pending = memo.pop("pending", None)
+        alternative = memo.pop("alternative_search", None)
         answer = explicit_reply(msg)
         if answer == "no":
             return finish("Stopped. No action taken.", memo)
         if answer == "yes":
+            if alternative and not pending:
+                # Consent to browse alternatives never authorizes a cart mutation.
+                request = Intent.model_validate({**alternative, "action": "search"})
+                return {"route": "inspect_cart", "intent": request, "memory": memo}
             if not pending:
                 return finish(
                     "There is no pending approval. Would you like a cart preview?", memo
@@ -217,17 +222,50 @@ def workflow(tools, emit):
                 eligible.sort(key=lambda d: d["name"].endswith(("(Combo)", "(Large)")))
             if req.action == "search":
                 picks = eligible[:3]
-                emit("suggestions", {"restaurant": restaurant["name"], "dishes": picks})
+                emit(
+                    "suggestions",
+                    {
+                        "restaurant": restaurant["name"],
+                        "dishes": picks,
+                        "quantity": quantity,
+                    },
+                )
+                portions = f" for {quantity} portions" if quantity > 1 else ""
                 return finish(
                     restaurant["name"]
                     + " — "
                     + ", ".join(
-                        f"{d['name']} ₹{d['price']:g} ({d['eta_minutes']} min)"
+                        f"{d['name']} ₹{d['price'] * quantity:g}{portions} ({d['eta_minutes']} min)"
                         for d in picks
                     ),
                     memo,
                 )
             return {"choice": eligible[0], "route": "edit"}
+        if (
+            req.action in ("order", "search")
+            and not req.restaurant
+            and not cart["items"]
+        ):
+            words = req.dish.casefold().split()
+            ingredient = next(
+                (
+                    word
+                    for word in words
+                    if word in {"paneer", "chicken", "mutton", "egg", "tofu"}
+                ),
+                None,
+            )
+            if ingredient and len(words) > 1:
+                alternative = req.model_dump() | {
+                    "action": "search",
+                    "dish": ingredient,
+                    "cuisine": "",
+                }
+                return finish(
+                    f"I couldn't find {req.dish} on an eligible open menu. "
+                    f"Should I look for other {ingredient} dishes for {quantity} without changing your cart?",
+                    memo | {"alternative_search": alternative},
+                )
         return finish(
             "I couldn't find a matching dish within your restrictions. Would you like another option?",
             memo,
