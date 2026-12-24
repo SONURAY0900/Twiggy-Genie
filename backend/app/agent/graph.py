@@ -246,6 +246,14 @@ def workflow(tools, emit):
             and not req.restaurant
             and not cart["items"]
         ):
+            if req.cuisine.casefold() == "desserts" and not req.dish:
+                ceiling = f" within ₹{req.max_total}" if req.max_total else ""
+                alternative = req.model_dump() | {"action": "search", "cuisine": ""}
+                return finish(
+                    f"No eligible desserts found{ceiling} on open menus. "
+                    "Should I check other foods with the same budget and dietary restrictions?",
+                    memo | {"alternative_search": alternative},
+                )
             words = req.dish.casefold().split()
             ingredient = next(
                 (

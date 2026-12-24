@@ -107,6 +107,14 @@ def enforce_text(intent, message):
             return Intent(action="clarify")
         if names:
             intent.dish = names[0]
+        elif re.search(r"\bdesserts?\b", text) and intent.dish.casefold() in (
+            "",
+            "dessert",
+            "desserts",
+        ):
+            # The catalogue tags the cuisine on restaurants, not in dish names.
+            intent.dish = ""
+            intent.cuisine = "Desserts"
         if re.search(r"\b(?:vegetarian|veg)\b", text) and not re.search(
             r"\bnon[ -]?veg", text
         ):

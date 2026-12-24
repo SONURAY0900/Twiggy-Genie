@@ -7,6 +7,28 @@ from app.agent import intent
 from app.agent.graph import match_restaurants
 
 
+@pytest.mark.parametrize("city", ["Mumbai", "Hyderabad"])
+def test_dessert_fallback_keeps_price_and_allergens(client, monkeypatch, city):
+    async def parse(message, previous):
+        return intent.enforce_text(
+            intent.Intent(action="search", dish="dessert"), message
+        ), {}
+
+    monkeypatch.setattr(intent, "interpret", parse)
+    user = account(client, city=city, allergens=["tree_nut"])
+    first = dict(send(client, user, "a dessert under 150"))
+    assert "No eligible desserts found within ₹150" in first["message_delta"]["text"]
+    assert not {"suggestions", "order", "preview"}.intersection(first)
+    second = dict(send(client, user, "yes", first["conversation"]["conversation_id"]))
+    if city == "Mumbai":
+        assert second["suggestions"]["dishes"]
+        for dish in second["suggestions"]["dishes"]:
+            assert dish["price"] <= 150 and "tree_nut" not in dish["allergens"]
+    else:
+        assert "suggestions" not in second
+    assert not client.get("/api/cart", headers=user).json()["items"]
+
+
 @pytest.mark.parametrize(
     "city,dish,quantity,diet",
     [
