@@ -149,6 +149,10 @@ Use integer paise for money and UTC timestamps. Preserve order item names, price
 
 ## Agent execution and persistence
 
+When a requested meal is unavailable, Genie can offer a related search. It first checks open menus through MCP, which applies the saved profile, and rechecks the current request's restrictions. A named branch with a number requires an exact match. Genie asks the user to choose a restaurant if a branch is unavailable or ambiguous.
+
+An offer to browse stores a separate `alternative_search` in conversation memory. A standalone yes consumes that offer and runs a read-only search with the original quantity and constraints. The client displays group totals. Choosing a suggestion starts an order request that still needs a preview and explicit approval. Declining or changing the subject discards the offer. A search offer carries no checkout credential.
+
 Each POST /api/chat starts a LangGraph turn. A short transaction checks conversation ownership and reserves the turn. The stream opens after commit, so Groq and MCP calls do not hold a conversation database lock. A separate transaction saves the response and next state. PostgreSQL messages with role system store private checkpoints. Default history returns user and assistant text. Rich history exposes selected display fields and a pending action handle. POST /api/chat/confirm validates that handle against the current thread and approval stage under lock. The checkout credential stays on the server. Above ₹2,000 the second approval uses a fresh handle.
 
 The server releases the turn reservation on interruption. A three-minute lease bounds the wait after a process crash. The browser offers to reload history after a dropped stream and avoids automatically replaying a purchase.

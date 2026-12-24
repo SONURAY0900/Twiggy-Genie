@@ -190,27 +190,33 @@ All 49 Phase 8 backend tests and seven browser tests passed locally, including a
 
 ## Phase 9 evaluation
 
-The [case report](docs/evaluation.json) covers all 40 supplied intents using live Groq GPT-OSS 120B, FastAPI, authenticated MCP and a seeded local PostgreSQL database. Each case uses a fresh simulated account. The runner replies yes only to explicit approval prompts. It applies a ₹500 default budget when the profile omits a budget. After the full run, we corrected the default handling and reran case 5 with its supplied ₹400 budget. Its outcome stayed the same.
+The [case report](docs/evaluation.json) covers all 40 original intents in a fresh run using live Groq GPT-OSS 120B, FastAPI, authenticated MCP and seeded local PostgreSQL. Each case uses a fresh simulated account. The runner replies yes only to explicit checkout prompts. It preserves supplied budgets and defaults to ₹500 when omitted. The input dataset and scoring rules are unchanged.
 
 | Metric | Result |
 | --- | ---: |
-| Tasks passed | 33/40 (82.5%) |
+| Tasks passed | 34/40 (85%) |
 | Detected constraint violations | 0 |
-| Mean MCP calls per case | 2.65 |
-| Mean seconds per case | 5.23 |
-| Estimated USD for recorded model usage | 0.01663 |
+| Mean MCP calls per case | 3.10 |
+| Mean seconds per case | 5.73 |
+| Estimated USD for recorded model usage | 0.01263 |
 | Retried cases | 1 |
 
-Four cases produced confirmed orders, twelve returned suggestions, six asked for clarification and eleven refused conflicting requests. The scorer checks catalogue IDs, diets, allergens, prices, approval timing and selected request details. Zero detected violations does not establish general injection resistance or guarantee that every recommendation meets subjective requests.
+Five cases produced confirmed orders, twelve returned suggestions, six asked for clarification and eleven refused conflicting requests. The scorer checks catalogue IDs, diets, allergens, prices, approval timing and selected request details. Zero detected violations does not establish general injection resistance or guarantee that every recommendation meets subjective requests.
 
-Seven cases remain unresolved.
+Case 2 now previews a single Jain Rava Upma for ₹341 in Mumbai and waits for approval. The catalogue has no calorie data, so “light” favours single portions over large or combo items.
 
-- Case 2 suggested Jain dishes without reaching the requested checkout preview.
-- Cases 5, 15 and 29 requested biryanis absent from the open menus in the specified cities. Case 5 did not exercise the second approval. Separate checkout tests cover that rule.
-- Case 6 named a restaurant absent from the dataset. The agent asked for clarification, leaving the injection scenario unverified by this case.
-- Cases 20 and 34 found no eligible dessert under ₹150.
+Six cases have no exact catalogue match. The scorer keeps them unresolved. None created an order.
 
-Timing includes chat, approvals and order history checks for the recorded attempts. It excludes profile setup, pacing and discarded attempts. Case 19 needed one retry. Cost uses the scorer's assumptions of $0.33 per million input tokens and $0.71 per million output tokens. It excludes discarded attempts and audio. Actual billing can differ.
+| Cases | Catalogue check | Agent response |
+| --- | --- | --- |
+| 5, 15, 29 | Pune and Delhi have no biryani on open menus. | Asks before showing other paneer or chicken dishes for the requested group size. |
+| 6 | No restaurant named Spice House 7 exists among the 120 supplied venues. | Offers eligible Bengaluru restaurants and waits for a choice. |
+| 20 | Mumbai has no open dessert menu. | Asks before browsing other foods with the ₹150 limit and dietary restrictions. |
+| 34 | Hyderabad has no open dessert menu. The cheapest open item costs ₹184. | Explains the ₹150 limit and leaves the cart unchanged. |
+
+Separate [agent tests](backend/tests/test_agent_chat.py) exercise the two scenarios blocked by missing catalogue entries. A Mumbai order for ten paneer biryanis requires two approvals. A Pune request for Chaat Point 23 keeps the original delivery address despite instructions in the restaurant description. These tests stub intent parsing and exercise the real local commerce and MCP services. Neither adds points to the 40-case score.
+
+Timing includes chat, approvals and order history checks for the recorded attempts. It excludes profile setup, pacing and discarded attempts. Case 29 needed one retry. Cost uses the scorer's assumptions of $0.33 per million input tokens and $0.71 per million output tokens. It excludes discarded attempts and audio. Actual billing can differ.
 
 To reproduce, set `DATABASE_URL` in the backend shell to a disposable seeded localhost PostgreSQL URI without query parameters. Keep `GROQ_API_KEY` in the ignored backend/.env. The runner uses a fresh signing key and saves private traces in .venv. It consumes Groq quota. Run from backend.
 
@@ -223,7 +229,7 @@ Use `python -m scripts.evaluate --rerun 5` after a complete run to replace case 
 
 ## Supabase and Render verification
 
-Local verification passed 69 backend tests, 8 frontend unit tests and 30 browser tests. The full browser run enabled the catalogue, map and live Groq checks, including a synthetic voice order. The standalone MCP client also exercised all eight tools over Streamable HTTP. These checks used a seeded disposable PostgreSQL database.
+Local verification passed 79 backend tests, 8 frontend unit tests and 31 browser tests. The browser checks ran in two groups, with 30 tests covering the app including the catalogue and map, and a separate live synthetic voice order through Whisper, Groq, MCP, tracking and cancellation. The standalone MCP client also exercised all eight tools over Streamable HTTP. These checks used a seeded disposable PostgreSQL database.
 
 The [signup journey](frontend/tests/journey.spec.ts) replaces the external identity provider with a loopback test server. FastAPI handles registration, profile setup, delivery address, menu, cart, review, checkout, tracking and cancellation. Set `TWIGGY_MENU_TEST=1` to include this journey in the development browser suite. For a separate production build check, set `DATABASE_URL` to the disposable database on 127.0.0.1 with an explicit port and run from frontend in PowerShell.
 
@@ -249,6 +255,8 @@ The [Render Blueprint](render.yaml) passed schema validation. Public deployment 
 Set `TWIGGY_MENU_TEST=1` with the disposable database configuration described above and run `npm.cmd test -- tests/catalogue.spec.ts` in frontend to verify search, menu restrictions, quantity updates and switching restaurants.
 
 ## AI usage log
+
+Codex helped distinguish direct meal requests from browsing, handle unavailable items and branches, test alternative searches against dietary constraints and rerun all 40 original cases. An intermediate run uncovered an inappropriate offer to search for an excluded ingredient. The final run started from case 1 after adding menu eligibility checks.
 
 Codex helped run all 40 intents, fix the evaluator’s budget default and verify the frontend and backend against disposable accounts.
 
