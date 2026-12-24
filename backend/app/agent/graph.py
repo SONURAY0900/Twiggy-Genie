@@ -246,8 +246,31 @@ def workflow(tools, emit):
             and not req.restaurant
             and not cart["items"]
         ):
+
+            async def alternatives_exist(keyword):
+                # Check the user's current profile via MCP and reapply this turn's
+                # restrictions. Restaurant search can match a name, not a dish.
+                query = filters | {"q": keyword}
+                nearby = await tools.call("search_restaurants", **query)
+                for place in nearby["restaurants"]:
+                    menu = await tools.call(
+                        "get_menu", restaurant_id=place["id"], **query
+                    )
+                    if any(
+                        keyword in d["name"].casefold() and compatible(d, req)
+                        for d in menu["dishes"]
+                    ):
+                        return True
+                return False
+
             if req.cuisine.casefold() == "desserts" and not req.dish:
                 ceiling = f" within ₹{req.max_total}" if req.max_total else ""
+                if not await alternatives_exist(""):
+                    return finish(
+                        f"No eligible desserts found{ceiling}. Other open menus also have no options within these limits. "
+                        "Your cart is unchanged.",
+                        memo,
+                    )
                 alternative = req.model_dump() | {"action": "search", "cuisine": ""}
                 return finish(
                     f"No eligible desserts found{ceiling} on open menus. "
@@ -263,7 +286,7 @@ def workflow(tools, emit):
                 ),
                 None,
             )
-            if ingredient and len(words) > 1:
+            if ingredient and len(words) > 1 and await alternatives_exist(ingredient):
                 alternative = req.model_dump() | {
                     "action": "search",
                     "dish": ingredient,

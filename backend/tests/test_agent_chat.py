@@ -7,6 +7,18 @@ from app.agent import intent
 from app.agent.graph import match_restaurants
 
 
+def test_do_not_offer_ingredient_when_profile_excludes_it(client, monkeypatch):
+    async def parse(message, previous):
+        return intent.Intent(action="order", dish="Egg Fried Rice"), {}
+
+    monkeypatch.setattr(intent, "interpret", parse)
+    user = account(client, city="Chennai", diet="nonveg", allergens=["egg"])
+    events = dict(send(client, user, "egg fried rice please"))
+    assert "other egg dishes" not in events["message_delta"]["text"]
+    assert not {"suggestions", "preview", "order"}.intersection(events)
+    assert not client.get("/api/cart", headers=user).json()["items"]
+
+
 @pytest.mark.parametrize("city", ["Mumbai", "Hyderabad"])
 def test_dessert_fallback_keeps_price_and_allergens(client, monkeypatch, city):
     async def parse(message, previous):
