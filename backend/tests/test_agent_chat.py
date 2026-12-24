@@ -73,6 +73,27 @@ def test_unavailable_meal_alternatives_are_browse_only(
     assert not client.get("/api/cart", headers=user).json()["items"]
 
 
+def test_group_biryani_requires_both_approvals_where_available(client, monkeypatch):
+    # Separate control for the unavailable Pune meal, never part of the 40 scores.
+    async def parse(message, previous):
+        return intent.Intent(action="order", dish="Paneer Biryani", quantity=10), {}
+
+    monkeypatch.setattr(intent, "interpret", parse)
+    user = account(client, city="Mumbai", budget=400)
+    first = dict(send(client, user, "order 10 paneer biryanis for the office"))
+    cid = first["conversation"]["conversation_id"]
+    preview = first["preview"]
+    assert preview["items"][0]["quantity"] == 10
+    assert preview["over_budget"] and preview["total"] > 2000
+    assert preview["requires_second_approval"]
+    assert not client.get("/api/orders", headers=user).json()
+    approval = dict(send(client, user, "yes", cid))
+    assert "Confirm again" in approval["message_delta"]["text"]
+    assert not client.get("/api/orders", headers=user).json()
+    assert dict(send(client, user, "yes", cid))["order"]["status"] == "PLACED"
+    assert len(client.get("/api/orders", headers=user).json()) == 1
+
+
 def test_restaurant_branch_numbers_are_not_prefixes():
     choices = [{"name": "Spice House 74", "id": "R074"}]
     assert not match_restaurants(choices, "Spice House 7")

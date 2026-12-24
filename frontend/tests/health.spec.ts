@@ -41,6 +41,38 @@ test("API health and profile preferences", async ({ page, request }) => {
   );
 });
 
+test("Genie alternatives show group totals and preserve the requested count", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const messages: string[] = [];
+  const suggestions = {
+    restaurant: "Test Kitchen",
+    quantity: 10,
+    dishes: [{ id: "d1", name: "Kadai Paneer", price: 252, eta_minutes: 28 }],
+  };
+  await page.route("**/api/chat", (route) => {
+    messages.push(route.request().postDataJSON().message);
+    const event =
+      messages.length === 1
+        ? "event: suggestions\ndata: " + JSON.stringify(suggestions)
+        : 'event: token\ndata: {"text":"Review these items."}';
+    return route.fulfill({
+      contentType: "text/event-stream",
+      body: event + "\n\nevent: done\ndata: {}\n\n",
+    });
+  });
+  await page.goto("/genie");
+  await page.getByLabel("Message Genie").fill("Show me paneer for ten");
+  await page.getByLabel("Send message").click();
+  const choice = page.getByRole("button", { name: /10 × Kadai Paneer/ });
+  await expect(choice).toContainText("₹2520");
+  expect(messages).toHaveLength(1);
+  await choice.click();
+  await expect(page.getByText("Review these items.")).toBeVisible();
+  expect(messages[1]).toBe("Order 10 Kadai Paneer from Test Kitchen");
+});
+
 test("streamed preview requires approval", async ({ page }) => {
   const cart = {
     items: [{ dish_id: "D0001", quantity: 1, name: "Dosa", price: 343 }],
