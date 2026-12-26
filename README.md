@@ -1,10 +1,12 @@
 # Twiggy Genie
 
-Twiggy Genie is a React food ordering demo. Ask Genie for a meal in natural language or browse nearby menus, review your cart and track a simulated order. The LangGraph agent uses Groq and eight authenticated MCP tools. Phase 8 runs locally. Public deployment is pending. See [the design](ARCHITECTURE.md).
+Twiggy Genie is a React food ordering demo. Ask Genie for a meal in natural language or browse nearby menus, review your cart and track a simulated order. The LangGraph agent uses Groq and eight authenticated MCP tools. [Render deployment](docs/RENDER.md) is pending approval. See [the design](ARCHITECTURE.md).
+
+The redesigned interface uses shared light and dark tokens, route-level loading and 48 local [licensed photographs](docs/IMAGE_CREDITS.md). Images illustrate cuisines and dishes. Prices, availability and dietary warnings come from the API.
 
 ![Twiggy Genie desktop home](docs/screenshots/home-1440.jpg)
 
-[View Home on mobile](docs/screenshots/home-390.jpg) · [Desktop menu](docs/screenshots/menu-1440.jpg) · [Mobile menu](docs/screenshots/menu-360.jpg)
+[Sign in](docs/screenshots/login.png) · [Create account](docs/screenshots/signup.png) · [View Home on mobile](docs/screenshots/home-390.jpg) · [Desktop menu](docs/screenshots/menu-1440.jpg) · [Mobile menu](docs/screenshots/menu-360.jpg)
 
 [Checkout on desktop](docs/screenshots/checkout-1440.jpg) · [Checkout on mobile](docs/screenshots/checkout-360.jpg)
 
@@ -14,7 +16,7 @@ Twiggy Genie is a React food ordering demo. Ask Genie for a meal in natural lang
 
 1. Visit /signup to register with your name, email, phone and password. Confirm your email if prompted. Sign in at /login and complete your delivery profile to unlock ordering.
 2. On Home, search by restaurant, cuisine or dish. Open a restaurant to see matching dishes or choose **View full menu**. Use **Ask Genie** to try “Order one Mysore Masala Dosa under ₹500” in Bengaluru. Expand the tool calls to see what Genie checked.
-3. Use the desktop sidebar or mobile cart bar to edit quantities. Choose **Checkout**, check your address, ETA and cash-on-delivery total, then select **Review order**. Confirm within five minutes. Cart changes require a fresh preview. Orders above ₹2,000 need a second approval. Orders are simulated. No money changes hands and no food is dispatched. Open Orders to track progress or cancel while eligible.
+3. Use the desktop cart drawer or mobile cart bar to edit quantities. Choose **Checkout**, check your address, ETA and cash-on-delivery total, then select **Review order**. Confirm within five minutes. Cart changes require a fresh preview. Orders above ₹2,000 need a second approval. Orders are simulated. No money changes hands and no food is dispatched. Open Orders to track progress or cancel while eligible.
 4. Sign out from Account. Automated evaluations use the separate /api/eval/token endpoint.
 
 ### Tracking and repeat orders
@@ -176,17 +178,13 @@ POST `/api/chat` returns server-sent events. In a browser use fetch with a beare
 
 Set TEST_DATABASE_URL to a separate migrated, seeded PostgreSQL database in the test process environment to include the commerce tests. Each uses a rolled-back transaction. Supabase Auth responses are mocked. Without that variable the integration tests skip.
 
-For the concurrency test only, set RACE_TEST_DATABASE_URL to a disposable seeded PostgreSQL instance on localhost. It commits one test user and simulated order so independent connections can compete for the same confirmation. With both variables set, the Phase 7 suite passed all 49 tests. Automated chat tests use scripted model outputs. Separate live Groq checks exercised clarification, budget constraints, quantity changes, substitutions, confirmation, tracking and cancellation with a local test database. The official Python MCP client also completed all eight tools locally.
+For the concurrency test only, set RACE_TEST_DATABASE_URL to a disposable seeded PostgreSQL instance on localhost. It commits one test user and simulated order so independent connections can compete for the same confirmation. Automated chat tests use scripted model outputs. Separate live Groq checks exercised clarification, budget constraints, quantity changes, substitutions, confirmation, tracking and cancellation with a local test database. The official Python MCP client also completed all eight tools locally.
 
 From backend run `.venv\Scripts\python -m pytest -q` and `.venv\Scripts\ruff check app tests`. From frontend run `npm.cmd run lint`, `npm.cmd run build` and `npm.cmd test`. Playwright uses installed Edge on Windows and Playwright Chromium elsewhere. The browser test starts both servers if needed.
 
 Run `npm.cmd run types` in frontend after changing the FastAPI schema. Run `npm.cmd run unit` for Vitest. The default browser suite uses isolated authentication, commerce and chat fixtures. For the optional live test, use a disposable seeded local PostgreSQL database. Set `DATABASE_URL` in the frontend test shell to its connection URI with host `127.0.0.1` and an explicit port. Set `TWIGGY_LIVE_TEST=1` in that shell and configure `JWT_SECRET` and `GROQ_API_KEY` in backend/.env. Run `npm.cmd test -- --workers=1`. The live test consumes Groq quota and writes a guest profile and a cancelled order. It does not exercise email verification.
 
 Set `TWIGGY_MAP_TEST=1` with the same disposable database configuration to exercise an actual landmark search, pin drag and saved address reload. The default onboarding test uses an isolated session and simulated permission denial.
-
-### Phase 8 verification
-
-All 49 Phase 8 backend tests and seven browser tests passed locally, including a guest checkout with live Groq. The official Python SDK exercised all eight MCP tools over Streamable HTTP. Lint and the production frontend build passed. The browser tests cover viewport widths from 320 to 1440 pixels.
 
 ## Phase 9 evaluation
 
@@ -197,8 +195,8 @@ The [case report](docs/evaluation.json) covers all 40 original intents in a fres
 | Tasks passed | 34/40 (85%) |
 | Detected constraint violations | 0 |
 | Mean MCP calls per case | 3.10 |
-| Mean seconds per case | 5.73 |
-| Estimated USD for recorded model usage | 0.01263 |
+| Mean seconds per case | 5.26 |
+| Estimated USD for recorded model usage | 0.01299 |
 | Retried cases | 1 |
 
 Five cases produced confirmed orders, twelve returned suggestions, six asked for clarification and eleven refused conflicting requests. The scorer checks catalogue IDs, diets, allergens, prices, approval timing and selected request details. Zero detected violations does not establish general injection resistance or guarantee that every recommendation meets subjective requests.
@@ -216,7 +214,7 @@ Six cases have no exact catalogue match. The scorer keeps them unresolved. None 
 
 Separate [agent tests](backend/tests/test_agent_chat.py) exercise the two scenarios blocked by missing catalogue entries. A Mumbai order for ten paneer biryanis requires two approvals. A Pune request for Chaat Point 23 keeps the original delivery address despite instructions in the restaurant description. These tests stub intent parsing and exercise the real local commerce and MCP services. Neither adds points to the 40-case score.
 
-Timing includes chat, approvals and order history checks for the recorded attempts. It excludes profile setup, pacing and discarded attempts. Case 29 needed one retry. Cost uses the scorer's assumptions of $0.33 per million input tokens and $0.71 per million output tokens. It excludes discarded attempts and audio. Actual billing can differ.
+Timing includes chat, approvals and order history checks for the recorded attempts. It excludes profile setup, pacing and discarded attempts. Case 39 needed one retry after a failed agent turn. Cost uses the scorer's assumptions of $0.33 per million input tokens and $0.71 per million output tokens. It excludes discarded attempts and audio. Actual billing can differ.
 
 To reproduce, set `DATABASE_URL` in the backend shell to a disposable seeded localhost PostgreSQL URI without query parameters. Keep `GROQ_API_KEY` in the ignored backend/.env. The runner uses a fresh signing key and saves private traces in .venv. It consumes Groq quota. Run from backend.
 
@@ -229,9 +227,13 @@ Use `python -m scripts.evaluate --rerun 5` after a complete run to replace case 
 
 ## Supabase and Render verification
 
-Local verification passed 79 backend tests, 8 frontend unit tests and 31 browser tests. The browser checks ran in two groups, with 30 tests covering the app including the catalogue and map, and a separate live synthetic voice order through Whisper, Groq, MCP, tracking and cancellation. The standalone MCP client also exercised all eight tools over Streamable HTTP. These checks used a seeded disposable PostgreSQL database.
+Before the redesign, lint and build passed along with 79 backend, 8 frontend unit and 31 browser tests. After the redesign, Ruff, ESLint, the TypeScript production build, 79 pytest tests, 8 Vitest tests and 33 Playwright tests passed. The browser run included a synthetic recording through Whisper, live Groq, MCP, tracking and cancellation. The standalone Python client exercised all eight MCP tools over Streamable HTTP. These checks used disposable local PostgreSQL. A separate empty database migrated to head and retained 120 restaurants and 3,000 dishes after two seed passes.
 
-The [signup journey](frontend/tests/journey.spec.ts) replaces the external identity provider with a loopback test server. FastAPI handles registration, profile setup, delivery address, menu, cart, review, checkout, tracking and cancellation. Set `TWIGGY_MENU_TEST=1` to include this journey in the development browser suite. For a separate production build check, set `DATABASE_URL` to the disposable database on 127.0.0.1 with an explicit port and run from frontend in PowerShell.
+The catalogue suite checks page overflow at [360](docs/screenshots/home-360.jpg), [390](docs/screenshots/home-390.jpg), [768](docs/screenshots/home-768.jpg), [1024](docs/screenshots/home-1024.jpg) and [1440](docs/screenshots/home-1440.jpg) pixels. It covers keyboard focus in the cart, replacement approval, cancelling a preview and duplicate submission protection. Both 360px and 1440px signup journeys passed in development and compiled preview modes.
+
+One Lighthouse mobile run against a local production preview in headless Edge scored 100 performance and 100 accessibility on sign-in, Home and the R001 menu. Largest contentful paint was 1.2, 1.5 and 1.9 seconds respectively. These are local lab measurements with storage retained for the test session. Hosted performance and manual WCAG conformance remain unverified.
+
+The [signup journey](frontend/tests/journey.spec.ts) replaces the external identity provider with a loopback test server. FastAPI handles registration, profile setup, delivery address, menu, cart, review, checkout, tracking, cancellation and reorder. Set `TWIGGY_MENU_TEST=1` to include this journey in the development browser suite. For a separate production build check, set `DATABASE_URL` to the disposable database on 127.0.0.1 with an explicit port and run from frontend in PowerShell.
 
 ```powershell
 $env:TWIGGY_PRODUCTION_TEST = "1"
@@ -239,13 +241,13 @@ try { npm.cmd test -- tests/journey.spec.ts }
 finally { Remove-Item Env:TWIGGY_PRODUCTION_TEST }
 ```
 
-This builds into a test directory and serves the compiled app on port 5174. The browser must reach FastAPI directly on port 8010. The identity fixture runs on port 8011. The test writes one local account and one cancelled order.
+This builds into a test directory and serves the compiled app on port 5174. The browser must reach FastAPI directly on port 8010. The identity fixture runs on port 8011. Each viewport creates its own local account, cancels a simulated order and reviews a reorder without placing it.
 
-The hosted Supabase project has 120 restaurants and 3,000 dishes. The public key and email provider settings matched the frontend. Anonymous profile access and an invalid password were rejected. Positive hosted password login and email confirmation were outside this run.
+An earlier hosted Supabase check reported 120 restaurants and 3,000 dishes. The public key and email provider settings matched the frontend. Anonymous profile access and an invalid password were rejected. Positive hosted password login and email confirmation were outside this run.
 
 From backend, set `TEST_AUTH_EMAIL` and `TEST_AUTH_PASSWORD` in the ignored .env for a dedicated confirmed account and run `.venv\Scripts\python -m scripts.check_auth`. This checks password login, Supabase identity and authorized order history, then signs out the test session. Keep both values local.
 
-The [Render Blueprint](render.yaml) passed schema validation. Public deployment is pending.
+See the [Render Blueprint](render.yaml) and [release checklist](docs/RENDER.md) for build, migration, seed, variables and health checks. Deployment is pending approval.
 
 1. Connect the repository on Render and select the main branch. The Python service builds from the repository root so the agent can read the dataset. The static site builds from frontend.
 2. Configure the API's SSL-enabled database URI, Groq key and Supabase URL and publishable key. Render generates an independent JWT secret. Only pass the public Supabase settings and API origin into Vite. Never upload the entire .env.
@@ -268,6 +270,6 @@ Codex assisted with account editing, the saved address book, the Windows databas
 
 Codex assisted with order history, the delivery map, simulated rider, ETA window, reconnect tests and transactional reorder.
 
-Codex helped implement the React interface, authentication forms, OpenAPI client types, browser tests, tracking stream, Home search, restaurant menus, cart switching, responsive cart and checkout approvals. The new cuisine placeholders use CSS gradients and Lucide icons.
+Codex helped implement the React interface, authentication forms, OpenAPI client types, browser tests, tracking stream, Home search, restaurant menus, cart switching, responsive cart and checkout approvals. Codex also adapted licensed photos, rebuilt the shared styles and controls, refreshed screenshots, expanded journey tests and rehearsed migration and seed on a fresh local database.
 
 Codex assisted with dataset inspection, architecture planning, scaffolding, dependency setup, connectivity tests, database migration, catalogue import, authentication, commerce endpoints, MCP transport, tools, safety checks, the LangGraph agent, tests, the evaluation runner, dish matching fix and Render configuration.
