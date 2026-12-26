@@ -134,11 +134,19 @@ From backend run `.venv\Scripts\python -m scripts.mcp_smoke` against a running l
 - Pass an explicit whole-cart ceiling in rupees as `max_total` on add_to_cart or REST cart additions and quantity updates. For example, `{"dish_id":"D0001","max_total":350}` allows one ₹343 portion. A second portion fails even if the default budget is higher. The ceiling can only decrease until checkout or an empty cart. The separate max_price search filter limits individual dishes. Clients must supply the ceiling when the customer specifies one.
 - Only the latest preview is valid. Checkout checks the saved snapshot, including prices, quantities, allergens and ETA, along with the profile version and delivery address. Changing the cart or profile requires another preview. Concurrent checkouts serialize on the profile and cart locks.
 
+## Additional restaurant data
+
+The supplied benchmark stays at 120 restaurants and 3,000 dishes. To reach 1,000 venues, supply 880 additional real restaurants and their menus. Put reviewed JSON arrays in the ignored directory `dataset/supplement/`. Use the same fields as the original `restaurants.json` and `dishes.json`, with new unique IDs starting at R121 and D3001. Every new venue must have a menu. Include whole rupee prices, serviceable coordinates, accurate dietary labels and confirmed allergen lists. Never use an empty allergen list for unknown ingredients.
+
+From backend, validate without writing anything using `python -m scripts.supplement ../dataset/supplement`. Review the source, names, hours and food information manually. Validation checks structure and consistency only. Descriptions stay out of tool results.
+
+After checking the target database, append `--insert` once to import the reviewed batch in one transaction. Conflicting IDs abort the import. Set the API process variable `TWIGGY_EXTRA_CATALOGUE` to the absolute path of the same reviewed folder and restart the API. Keep those files available to the server. Without this setting the catalogue guard rejects supplemental entries. Run the original evaluation with the variable unset and a separate original-only database.
+
 ## Voice ordering
 
-[Review a voice draft](docs/screenshots/voice-360.jpg) · [Confirm the reviewed order](docs/screenshots/genie-360.jpg)
+[Explore nearby menus](docs/screenshots/discover.jpg) · [Review a voice draft](docs/screenshots/voice-360.jpg) · [Confirm the reviewed order](docs/screenshots/genie-360.jpg)
 
-Open `/genie` on localhost or HTTPS. Tap the mic, allow microphone access, say your order and tap Stop. Check the transcript, edit it if necessary and press Send. Cancel discards a recording. The browser stops recording after 60 seconds.
+Open `/genie` on localhost or HTTPS. Allow microphone access. Hold the mic while speaking and release to transcribe. A quick tap starts hands-free recording and a second tap stops it. Keyboard users can activate the button twice. Check the transcript, edit it if necessary and press Send. Cancel discards a recording. The browser stops recording after 60 seconds.
 
 Enable **Read replies aloud** for new replies. The speaker starts muted. Tap it again to stop playback. Starting a recording also stops playback.
 
@@ -257,6 +265,8 @@ See the [Render Blueprint](render.yaml) and [release checklist](docs/RENDER.md) 
 Set `TWIGGY_MENU_TEST=1` with the disposable database configuration described above and run `npm.cmd test -- tests/catalogue.spec.ts` in frontend to verify search, menu restrictions, quantity updates and switching restaurants.
 
 ## AI usage log
+
+Codex added hold-to-talk and nearby menu links, tested a synthetic recording through live Whisper, and prepared the optional catalogue importer. The original restaurant and dish data remains unchanged.
 
 Codex helped distinguish direct meal requests from browsing, handle unavailable items and branches, test alternative searches against dietary constraints and rerun all 40 original cases. An intermediate run uncovered an inappropriate offer to search for an excluded ingredient. The final run started from case 1 after adding menu eligibility checks.
 

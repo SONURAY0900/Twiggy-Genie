@@ -69,6 +69,8 @@ def main():
     )
     selected = parser.parse_args().rerun
     url = make_url(os.environ["DATABASE_URL"])
+    if os.getenv("TWIGGY_EXTRA_CATALOGUE"):
+        raise SystemExit("Disable supplemental menus for the original benchmark")
     if (
         url.host not in {"127.0.0.1", "localhost"}
         or url.query

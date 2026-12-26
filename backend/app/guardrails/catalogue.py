@@ -1,13 +1,17 @@
-"""Only reviewed v1 catalogue fields may reach tools. Descriptions are never selected."""
+"""Only approved catalogue fields may reach tools. Descriptions are never selected."""
 
 from functools import cache
 
 from scripts.seed import load_catalogue
+from scripts.supplement import configured_extra
 
 
 @cache
 def reference():
     restaurants, dishes = load_catalogue()
+    extra_restaurants, extra_dishes = configured_extra()
+    restaurants.extend(extra_restaurants)
+    dishes.extend(extra_dishes)
     return (
         {
             r["id"]: (r["name"], r["city"], r["cuisine"], r["open_hours"])
