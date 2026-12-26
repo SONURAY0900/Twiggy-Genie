@@ -14,7 +14,7 @@ import {
 import { useProfile } from "@/hooks/useProfile";
 import { useSession } from "@/stores/session";
 import { DishCard } from "@/components/food/DishCard";
-import { Photo, imageFor } from "@/components/food/Photo";
+import { Photo, imageFor, menuRows } from "@/components/food/Photo";
 import { ResultsState } from "@/components/food/ResultsState";
 import { Sheet } from "@/components/ui/Sheet";
 export function Restaurant() {
@@ -37,6 +37,7 @@ export function Restaurant() {
         (!veg || d.veg_type === "veg") &&
         d.name.toLowerCase().includes(term.toLowerCase().trim()),
     ) ?? [];
+  const rows = menuRows(data?.cuisine ?? "", dishes);
   const { data: cart, error: cartError } = useCart();
   const chatBusy = useSession((s) => s.busy);
   const [switchTo, ask] = useState<{ dish: MenuDish; version: number }>();
@@ -149,13 +150,13 @@ export function Restaurant() {
           )}
           {!dishes.length && <p>No dishes available for this selection.</p>}
           <div className="menuRows">
-            {dishes.map((dish, index) => {
+            {rows.map(({ dish, photo }) => {
               const quantity =
                 cart?.items.find((i) => i.dish_id === dish.id)?.quantity ?? 0;
               return (
                 <DishCard
                   key={dish.id}
-                  photo={imageFor(data.cuisine, dish.name, index)}
+                  photo={photo}
                   dish={dish}
                   quantity={quantity}
                   busy={busy}

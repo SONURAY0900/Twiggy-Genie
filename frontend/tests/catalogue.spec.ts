@@ -1,6 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { browserSession } from "./session";
 
+async function waitForPhotos(page: import("@playwright/test").Page) {
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    await Promise.all(
+      [...document.images]
+        .filter((img) => img.getBoundingClientRect().top < innerHeight)
+        .map((img) => img.decode().catch(() => {})),
+    );
+  });
+}
 test.beforeEach(async ({ page }) => {
   test.skip(
     process.env.TWIGGY_MENU_TEST !== "1" ||
@@ -17,8 +27,9 @@ test("live restaurant filters survive a reload", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Closed", { exact: true }).first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  for (const width of [1440, 390, 360]) {
+  for (const width of [1440, 1024, 768, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
+    await waitForPhotos(page);
     await page.screenshot({ path: "test-results/browse-" + width + ".jpg" });
     expect(
       await page.evaluate(() => document.body.scrollWidth),
@@ -48,13 +59,19 @@ test("menu guardrails, quantity and restaurant replacement", async ({
       .first()
       .getByRole("button"),
   ).toBeDisabled();
+  const photos = await page
+    .locator(".dishCard")
+    .evaluateAll((rows) => rows.map((row) => row.querySelector("img")?.src));
+  expect(photos.filter(Boolean).length).toBeGreaterThan(0);
+  expect(photos.some((src, i) => src && src === photos[i - 1])).toBe(false);
   const dosa = page
     .getByRole("article", { name: "Mysore Masala Dosa", exact: true })
     .first();
   await expect(dosa.getByRole("button")).toBeEnabled();
   await page.evaluate(() => document.fonts.ready);
-  for (const width of [1440, 360]) {
+  for (const width of [1440, 1024, 768, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
+    await waitForPhotos(page);
     await page.screenshot({ path: "test-results/menu-" + width + ".jpg" });
     expect(
       await page.evaluate(() => document.body.scrollWidth),
@@ -164,8 +181,9 @@ test("checkout invalidates a changed preview and places a single order", async (
   await expect(page.getByText("Cash on delivery")).toBeVisible();
   await expect(page.getByRole("timer")).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  for (const width of [1440, 360]) {
+  for (const width of [1440, 1024, 768, 390, 360]) {
     await page.setViewportSize({ width, height: 940 });
+    await waitForPhotos(page);
     await page.screenshot({ path: "test-results/checkout-" + width + ".jpg" });
     expect(
       await page.evaluate(() => document.body.scrollWidth),
@@ -185,7 +203,7 @@ test("checkout invalidates a changed preview and places a single order", async (
   await page.reload();
   await expect(page.getByTitle("Simulated rider")).toBeVisible();
   await expect(page.getByRole("timer")).toContainText("min");
-  for (const width of [1440, 360]) {
+  for (const width of [1440, 1024, 768, 390, 360]) {
     await page.setViewportSize({ width, height: width === 360 ? 1380 : 940 });
     await page
       .waitForFunction(
@@ -200,6 +218,7 @@ test("checkout invalidates a changed preview and places a single order", async (
       )
       .catch(() => {});
     await page.waitForTimeout(350);
+    await waitForPhotos(page);
     await page.screenshot({
       fullPage: true,
       path: "test-results/track-" + width + ".jpg",
@@ -211,8 +230,9 @@ test("checkout invalidates a changed preview and places a single order", async (
   await page.getByText("All orders").click();
   await expect(page.getByText("Your orders")).toBeVisible();
   await expect(page.getByText("Chaat Hub 1")).toBeVisible();
-  for (const width of [1440, 360]) {
+  for (const width of [1440, 1024, 768, 390, 360]) {
     await page.setViewportSize({ width, height: 900 });
+    await waitForPhotos(page);
     await page.screenshot({ path: "test-results/orders-" + width + ".jpg" });
     expect(
       await page.evaluate(() => document.body.scrollWidth),
@@ -293,8 +313,9 @@ test("account displays a token once, copies and revokes it", async ({
   await expect(create).toBeEnabled();
   await expect(page.getByText("Default", { exact: true })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
-  for (const width of [1440, 360]) {
+  for (const width of [1440, 1024, 768, 390, 360]) {
     await page.setViewportSize({ width, height: width === 360 ? 1460 : 960 });
+    await waitForPhotos(page);
     await page.screenshot({
       path: "test-results/profile-" + width + ".jpg",
       fullPage: true,

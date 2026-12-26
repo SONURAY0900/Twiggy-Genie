@@ -22,7 +22,7 @@ const gallery: Record<string, string[]> = {
     "dabeli",
     "chaat",
   ],
-  Healthy: ["salad", "kachumber", "paneertikka", "khichdi", "chaat"],
+  Healthy: ["salad", "kachumber", "paneertikka", "khichdi", "tikka"],
   Desserts: ["jamun", "brownie", "fruit", "rasmalai", "chikki"],
   Seafood: ["crab", "shrimp", "fish", "prawn", "fishcurry"],
 };
@@ -78,6 +78,25 @@ export function imageFor(cuisine: string, dish = "", variant = 0) {
     .sort((a, b) => b.length - a.length)[0];
   const choices = dishes[key] ?? gallery[cuisine] ?? [];
   return choices[variant % choices.length];
+}
+// Move the next distinct dish forward when variants would share a photo.
+// Keep the relative order of variants, including their prices and availability.
+export function menuRows<T extends { name: string }>(
+  cuisine: string,
+  menu: T[],
+) {
+  const rows = menu.map((dish, i) => ({
+    dish,
+    photo: imageFor(cuisine, dish.name, i),
+  }));
+  for (let i = 1; i < rows.length; i++) {
+    const previous = rows[i - 1].photo;
+    if (rows[i].photo !== previous) continue;
+    const next = rows.findIndex((row, j) => j > i && row.photo !== previous);
+    if (next !== -1) rows.splice(i, 0, ...rows.splice(next, 1));
+    else rows[i].photo = "";
+  }
+  return rows;
 }
 export function Photo({
   name,

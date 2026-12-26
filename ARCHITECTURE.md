@@ -1,10 +1,12 @@
 # Twiggy Genie system design
 
-Phase 8 integrates the React ordering interface, FastAPI, MCP and LangGraph. The diagram shows the intended Render deployment. The integrated app has been tested locally.
+Twiggy Genie integrates the React ordering interface, FastAPI, MCP and LangGraph. The diagram shows the intended Render deployment. The integrated app has been tested locally.
 
 ## Home and restaurant menus
 
 React Router keeps search, cuisine, price, rating, delivery time and sort in the URL. TanStack Query keys catalogue responses by profile and filters. The API computes matches and delivery estimates. The browser sorts the matching restaurants with open ones first. A menu can expand from matching dishes to the full selection while retaining the original search for the return trip.
+
+Routes load on demand. Shared theme tokens and controls cover the cart drawer, checkout and Genie. The header keeps restaurant search in the URL while menu search and the vegetarian toggle narrow the current response locally. Cuisine galleries rotate across restaurant cards. Menu rows use the longest matching dish keyword and separate repeated photos where possible. Missing images leave a neutral slot. All photos are illustrative and served locally.
 
 The authenticated catalogue accepts `browse=true` to include closed restaurants and supply a disabled reason for restricted menu items. Genie and MCP retain the default filtering. The cart service independently checks each addition. The menu, basket and streamed chat updates share a per-user cart cache.
 
