@@ -1,192 +1,94 @@
 .access {
-  display: grid;
   min-height: 100dvh;
-  background: var(--paper);
-  color: var(--ink);
-  --field: #fff;
-  --accent: #c83c10;
-}
-.poster {
-  display: none;
+  display: grid;
 }
 .entry {
+  width: min(100%, 492px);
+  padding: 24px;
+  margin: auto;
   display: flex;
   flex-direction: column;
-  padding: 26px clamp(22px, 6vw, 80px);
-  width: 100%;
-  max-width: 620px;
-  margin: auto;
   min-height: 100dvh;
 }
 .accessBody {
   margin: auto 0;
-  padding: 42px 0;
+  padding: 32px 0;
 }
 .accessBody h1 {
-  font-size: clamp(34px, 3.5vw, 48px);
-  letter-spacing: -0.055em;
-  line-height: 1.12;
+  margin-bottom: 8px;
 }
-.accessBody p,
+.accessBody > p,
 .switch {
   color: var(--muted);
-  margin-top: 12px;
-  line-height: 1.55;
+  font-size: 14px;
 }
 .accessBody form {
   display: grid;
-  gap: 17px;
-  margin: 28px 0 23px;
+  gap: 16px;
+  margin-top: 24px;
 }
 .accessField {
   display: flex;
   align-items: center;
-  gap: 12px;
-  background: var(--field);
+  gap: 8px;
   border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 0 14px;
-  margin-top: 6px;
+  border-radius: var(--control);
+  padding: 0 12px;
   color: var(--muted);
+  margin-top: 4px;
 }
 .accessField:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px #ee561421;
-}
-.accessField:has([aria-invalid="true"]) {
-  border-color: #c32b2b;
+  outline: 2px solid var(--accent);
 }
 .accessField input {
-  color: var(--ink);
-  border: none;
-  outline: none;
-  background: transparent;
-  min-width: 0;
-  flex: 1;
-  padding: 14px 0;
   margin: 0;
+  border: none;
+  color: var(--ink);
+  background: transparent;
+  padding: 12px 0;
+  outline: 0;
 }
 .accessField button {
+  min-width: 44px;
   display: grid;
   place-items: center;
-  height: 44px;
-  width: 42px;
-  margin-right: -11px;
 }
-.accessField button:hover {
-  color: var(--accent);
+.accessField:has([aria-invalid="true"]) {
+  border-color: var(--red);
 }
-.access .cta {
-  font-weight: 700;
-  min-height: 52px;
-  margin-top: 6px;
-  border-radius: 16px;
-}
-.access .icon {
-  background: var(--field);
-  border: 1px solid var(--line);
-  color: var(--ink);
-}
-.access .error {
-  display: block;
-  margin-top: 5px;
-  color: #b52920;
-}
-.switch {
-  text-align: center;
-  font-size: 15px;
+.accessBody small {
+  color: var(--red);
 }
 .switch a {
-  font-weight: 750;
   color: var(--accent);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
-.switch a:hover {
-  text-decoration: underline;
+.switch {
+  margin-top: 12px;
+  text-align: center;
 }
-.offline {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 22px;
-  padding: 12px 20px;
-  border-radius: 20px;
-  background: #312721;
-  color: white;
-  z-index: 100;
-  width: max-content;
-  max-width: 90%;
+.access .cta {
+  min-height: 48px;
 }
-html[data-theme="dark"] .access {
-  --ink: #fff7ea;
-  --paper: #211d1b;
-  --line: #58483f;
-  --muted: #ccbbb1;
-  --field: #302824;
-  --accent: #ff915f;
-  color-scheme: dark;
+.poster {
+  display: none;
 }
-html[data-theme="dark"] .access .cta {
-  background: #fe8750;
-  color: #241a11;
-}
-html[data-theme="dark"] .access .error {
-  color: #ff9981;
-}
-@media (min-width: 850px) {
+@media (min-width: 900px) {
   .access {
     grid-template-columns: 1fr 1fr;
-    padding: 18px;
-  }
-  .entry {
-    min-height: calc(100dvh - 36px);
-    padding-block: 28px;
   }
   .poster {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    background:
-      radial-gradient(ellipse at 40% 66%, #ff913e 0%, transparent 60%),
-      linear-gradient(140deg, #fa742c, #dd4112);
-    border-radius: 32px;
+    display: block;
+    background: var(--soft);
     position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    gap: 24px;
   }
-  .poster:before,
-  .poster:after {
-    content: "";
+  .poster img {
+    width: 100%;
+    height: 100%;
     position: absolute;
-    border: 1px solid #fff3cd38;
-    border-radius: 50%;
-    aspect-ratio: 1;
-    width: 105%;
-    left: -60%;
-    top: -30%;
-    box-shadow:
-      0 0 0 36px #fff3cd0d,
-      0 0 0 72px #fff3cd0d;
-    z-index: -1;
-  }
-  .poster:after {
-    left: 57%;
-    top: 68%;
-  }
-  .tagline {
-    font-size: clamp(44px, 5.1vw, 92px);
-    font-weight: 750;
-    line-height: 1.04;
-    letter-spacing: -0.065em;
-    color: #fff9e9;
-    text-align: center;
-  }
-  .tagline em {
-    color: inherit;
-  }
-  .bowlArt {
-    width: min(90%, 570px);
-    max-height: 47vh;
+    object-fit: cover;
   }
 }

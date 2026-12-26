@@ -1,9 +1,13 @@
-import { Profile } from "./pages/Profile";
+const Profile = lazy(() =>
+  import("./pages/Profile").then((m) => ({ default: m.Profile })),
+);
 import { CartDrawer, CartContents } from "./components/food/CartDrawer";
 import { createRoot } from "react-dom/client";
 import { lazy, Suspense, useState, useEffect } from "react";
 import { Home } from "./pages/Home";
-import { Restaurant } from "./pages/Restaurant";
+const Restaurant = lazy(() =>
+  import("./pages/Restaurant").then((m) => ({ default: m.Restaurant })),
+);
 import { useCart } from "./hooks/useCart";
 import { Navbar } from "./components/layout/Navbar";
 import { useNavigate, Navigate } from "react-router-dom";
@@ -14,20 +18,29 @@ const Tracking = lazy(() =>
 const Orders = lazy(() =>
   import("./pages/Orders").then((m) => ({ default: m.Orders })),
 );
-import { Checkout } from "./pages/Checkout";
+const Checkout = lazy(() =>
+  import("./pages/Checkout").then((m) => ({ default: m.Checkout })),
+);
 import { Sheet } from "./components/ui/Sheet";
 
-import { Genie } from "./pages/Genie";
+const Genie = lazy(() =>
+  import("./pages/Genie").then((m) => ({ default: m.Genie })),
+);
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { queryClient } from "./store/auth";
 import { useUI } from "./store/ui";
 import { ProtectedRoute } from "./components/layout/ProtectedRoute";
-import { Login } from "./pages/Login";
-import { Signup } from "./pages/Signup";
+const Login = lazy(() =>
+  import("./pages/Login").then((m) => ({ default: m.Login })),
+);
+const Signup = lazy(() =>
+  import("./pages/Signup").then((m) => ({ default: m.Signup })),
+);
 import "@fontsource-variable/dm-sans";
 import "./index.css";
+import "./pages/checkout.css";
 import "./pages/market.css";
 import "./components/food/cart.css";
 function App() {
@@ -109,18 +122,26 @@ function Root() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
-        {offline && (
-          <div role="alert" className="offline">
-            You're offline. Reconnect to continue.
-          </div>
-        )}
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="/signup" element={<Signup />} />
-          <Route element={<ProtectedRoute />}>
-            <Route path="*" element={<App />} />
-          </Route>
-        </Routes>
+        <Suspense
+          fallback={
+            <p role="status" className="p-8">
+              Loading…
+            </p>
+          }
+        >
+          {offline && (
+            <div role="alert" className="offline">
+              You're offline. Reconnect to continue.
+            </div>
+          )}
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route element={<ProtectedRoute />}>
+              <Route path="*" element={<App />} />
+            </Route>
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </QueryClientProvider>
   );

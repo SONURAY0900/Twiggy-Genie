@@ -1,22 +1,10 @@
 .onboard {
-  --accent: #c43a0c;
-  --field: #fffefa;
-  --tint: #fff2e8;
   background: var(--paper);
   color: var(--ink);
   min-height: 100dvh;
   padding-bottom: 48px;
 }
-html[data-theme="dark"] .onboard {
-  --ink: #fff7ea;
-  --paper: #211d1b;
-  --line: #58483f;
-  --muted: #ccbbb1;
-  --field: #302824;
-  --accent: #ff915f;
-  --tint: #412e22;
-  color-scheme: dark;
-}
+
 .setupHeader {
   margin: auto;
   width: min(94%, 1120px);
@@ -26,12 +14,12 @@ html[data-theme="dark"] .onboard {
 .setupHeader .exit,
 .onboard .pill {
   color: var(--ink);
-  background: var(--field);
+  background: var(--paper);
   border: 1px solid var(--line);
 }
 .setupHeader .exit {
-  font-weight: 600;
-  border-radius: 22px;
+  font-weight: 700;
+  border-radius: var(--control);
   padding: 9px 16px;
   font-size: 14px;
 }
@@ -43,7 +31,7 @@ html[data-theme="dark"] .onboard {
 .setupIntro {
   color: var(--muted);
   font-size: 14px;
-  font-weight: 550;
+  font-weight: 500;
 }
 .setupBody ol {
   display: flex;
@@ -57,23 +45,23 @@ html[data-theme="dark"] .onboard {
   align-items: center;
   gap: 3px;
   flex: 1;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--muted);
-  font-weight: 650;
+  font-weight: 700;
 }
 .setupBody li.past {
   border-color: var(--accent);
   color: var(--accent);
 }
 .setupBody h1 {
-  font-size: clamp(30px, 4vw, 43px);
+  font-size: 24px;
   letter-spacing: -0.05em;
   outline: 0;
 }
 .setupHint {
   color: var(--muted);
   margin: 10px 0 22px;
-  font-size: 15px;
+  font-size: 16px;
 }
 .dietRows {
   display: grid;
@@ -85,11 +73,11 @@ html[data-theme="dark"] .onboard {
   gap: 14px;
   align-items: center;
   border: 1px solid var(--line);
-  background: var(--field);
-  border-radius: 17px;
+  background: var(--paper);
+  border-radius: var(--control);
   padding: 14px 16px;
   cursor: pointer;
-  font-size: 17px;
+  font-size: 16px;
   position: relative;
 }
 .dietChoice input,
@@ -107,12 +95,12 @@ html[data-theme="dark"] .onboard {
   border-color: var(--accent);
 }
 .onboard label:has(input:focus-visible) {
-  outline: 3px solid #ffab75;
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 .dietChoice small {
   display: block;
-  font-weight: 450;
+  font-weight: 500;
   color: var(--muted);
   font-size: 14px;
   margin-top: 2px;
@@ -124,19 +112,19 @@ html[data-theme="dark"] .onboard {
   flex-shrink: 0;
 }
 .dietArt {
-  background: #e0f3db;
-  color: #267545;
+  background: var(--soft);
+  color: var(--green);
   width: 46px;
   height: 46px;
-  border-radius: 14px;
+  border-radius: var(--control);
 }
 .nonveg .dietArt {
-  background: #ffe3df;
-  color: #b32421;
+  background: var(--soft);
+  color: var(--red);
 }
 .eggetarian .dietArt {
-  background: #fff0c3;
-  color: #9d6005;
+  background: var(--soft);
+  color: var(--amber);
 }
 .choiceMark {
   width: 21px;
@@ -159,19 +147,19 @@ input:checked ~ .choiceMark {
 .allergenGrid label {
   min-height: 44px;
   padding: 10px 18px;
-  border-radius: 23px;
-  font-size: 15px;
+  border-radius: var(--control);
+  font-size: 16px;
   gap: 6px;
 }
 .budgetLabel {
   display: block;
-  font-size: 17px;
+  font-size: 16px;
 }
 .budgetLabel input {
-  background: var(--field);
+  background: var(--paper);
   color: var(--ink);
-  font-weight: 650;
-  font-size: 21px;
+  font-weight: 700;
+  font-size: 20px;
   margin: 12px 0;
 }
 .setupButtons {
@@ -180,15 +168,15 @@ input:checked ~ .choiceMark {
 .setupButtons .cta {
   flex: 1;
   min-height: 50px;
-  border-radius: 16px;
+  border-radius: var(--control);
 }
 .setupButtons .cta:disabled {
   opacity: 0.52;
   cursor: not-allowed;
 }
 .setupButtons .back {
-  font-size: 15px;
-  font-weight: 650;
+  font-size: 16px;
+  font-weight: 700;
   padding: 12px;
 }
 .onboard .error {
@@ -199,12 +187,9 @@ input:checked ~ .choiceMark {
   background: var(--tint);
   display: grid;
   place-items: center;
-  border-radius: 18px;
+  border-radius: var(--control);
 }
-html[data-theme="dark"] .onboard .cta {
-  color: #271d14;
-  background: #ff915f;
-}
+
 @media (max-width: 520px) {
   .setupHeader {
     padding: 16px 6px;
@@ -213,7 +198,7 @@ html[data-theme="dark"] .onboard .cta {
     padding: 0 18px;
   }
   .setupHeader .brand {
-    font-size: 19px;
+    font-size: 20px;
   }
   .setupHeader .exit {
     padding: 8px 11px;
@@ -224,7 +209,7 @@ html[data-theme="dark"] .onboard .cta {
     font-size: 16px;
   }
   .dietChoice small {
-    font-size: 13px;
+    font-size: 12px;
   }
   .dietArt {
     width: 38px;

@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth, signOut } from "@/store/auth";
 import { useProfile } from "@/hooks/useProfile";
-import { Onboarding } from "@/pages/Onboarding";
+import { lazy } from "react";
+const Onboarding = lazy(() =>
+  import("@/pages/Onboarding").then((m) => ({ default: m.Onboarding })),
+);
 
 export function Waiting() {
   const [slow, set] = useState(false);
@@ -15,7 +18,7 @@ export function Waiting() {
       className="grid min-h-dvh place-content-center gap-4 text-center"
       role="status"
     >
-      <div className="h-3 rounded-full bg-orange-200 motion-safe:animate-pulse" />
+      <div className="skeleton motion-safe:animate-pulse" />
       {slow ? "The server is waking up…" : "Loading Twiggy Genie…"}
     </main>
   );

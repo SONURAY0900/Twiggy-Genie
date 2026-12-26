@@ -118,11 +118,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   return (
     <main className="access">
       <aside className="poster" aria-hidden="true">
-        <div className="tagline">
-          Your next meal,
-          <br />
-          <em>made easy.</em>
-        </div>
+        <img src="/food/pavbhaji.webp" alt="" width="640" height="480" />
       </aside>
       <section className="entry">
         <div className="row between">
@@ -150,11 +146,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             </div>
           ) : (
             <>
-              <h1>{signup ? "Create account" : "Welcome back"}</h1>
+              <h1>{signup ? "Create account" : "Sign in"}</h1>
               <p>
                 {signup
                   ? "Set up your account to start ordering."
-                  : "Sign in to find your favourites and chat with Genie."}
+                  : "Use your email and password to sign in."}
               </p>
               {notice && <p role="status">{notice}</p>}
               <form noValidate onSubmit={submit}>

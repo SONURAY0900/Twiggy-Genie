@@ -22,7 +22,6 @@ import { problem } from "@/api/client";
 import { PreviewCard } from "@/components/food/PreviewCard";
 import { ResultsState } from "@/components/food/ResultsState";
 import type { Order } from "@/types/commerce";
-import "./checkout.css";
 
 type Review = { preview: Confirmation; profileKey: string; second: boolean };
 export function Checkout({

@@ -88,7 +88,7 @@ test("login shows API errors, restores a session, requires profile, logs out on 
 
 test("responsive auth and theme preference", async ({ page }) => {
   await page.goto("/login");
-  await page.getByRole("heading", { name: "Welcome back" }).waitFor();
+  await page.getByRole("heading", { name: "Sign in" }).waitFor();
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: "test-results/login.png" });
   await page.getByLabel("Use dark theme").click();

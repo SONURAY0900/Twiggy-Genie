@@ -1,3 +1,4 @@
+import { Photo, imageFor } from "../food/Photo";
 import { ChatStatus } from "../order/ChatStatus";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
@@ -158,6 +159,7 @@ export function MessageList({
                         )
                       }
                     >
+                      <Photo name={imageFor("", d.name)} />
                       <span>
                         {(t.suggestions?.quantity ?? 1) > 1 &&
                           t.suggestions?.quantity + " × "}

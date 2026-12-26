@@ -101,7 +101,7 @@ export function Genie({
         <>
           <div className="row between threadTitle">
             <div className="row">
-              <h3>Ask Genie</h3>
+              <h1>Ask Genie</h1>
             </div>
             <button
               className="pill"
@@ -130,12 +130,10 @@ export function Genie({
         </>
       ) : (
         <>
-          <h1>
-            What should we <em>order?</em>
-          </h1>
+          <h1>Ask Genie</h1>
           <p className="sub">
-            I’ll check nearby menus in {profile.city} and ask before placing
-            your order.
+            Search menus in {profile.city} by dish, budget or dietary
+            preference. Review the order before confirming.
           </p>
         </>
       )}

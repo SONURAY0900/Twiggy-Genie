@@ -3,11 +3,11 @@
   overflow-wrap: anywhere;
 }
 .accountPage h1 {
-  font-size: clamp(34px, 4vw, 48px);
+  font-size: 24px;
   letter-spacing: -0.05em;
 }
 .accountPage h2 {
-  font-size: 21px;
+  font-size: 20px;
   letter-spacing: -0.65px;
 }
 .accountPage h2 svg {
@@ -18,7 +18,7 @@
 .profileGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 315px), 1fr));
-  gap: 18px;
+  gap: 16px;
   align-items: start;
 }
 .accountPage input:read-only {
@@ -26,22 +26,18 @@
   color: var(--muted);
 }
 .accountPage .receipt {
+  border: 1px solid var(--line);
+  padding: 20px;
+  border-radius: var(--card);
   min-width: 0;
 }
 .accountPage .pill {
   width: fit-content;
 }
-html[data-theme="dark"] .accountPage .textlink {
-  color: #ffb391;
-}
-html[data-theme="dark"] .accountPage :is(.pill, input) {
-  background: #211f1d;
-  color: var(--ink);
-  border-color: var(--line);
-}
+
 @media (max-width: 520px) {
   .accountPage .receipt {
-    padding: 17px;
+    padding: 16px;
   }
   .accountPage {
     padding-top: 18px;
@@ -55,20 +51,20 @@ html[data-theme="dark"] .accountPage :is(.pill, input) {
   gap: 8px;
 }
 .savedPin .wrap {
-  gap: 18px;
+  gap: 16px;
 }
 .savedPin .row span {
   font-size: 12px;
-  color: #8e310e;
-  border-radius: 14px;
-  background: #ffebdd;
+  color: var(--accent);
+  border-radius: var(--control);
+  background: var(--tint);
   padding: 4px 9px;
   font-weight: 700;
 }
 .savedPin p {
   color: var(--muted);
-  font-size: 15px;
+  font-size: 16px;
 }
 .savedPin button {
-  min-height: 36px;
+  min-height: 44px;
 }
