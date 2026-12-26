@@ -605,8 +605,16 @@ test("voice recording puts a transcript in the draft for review", async ({
   await page.waitForTimeout(500);
   await page.getByLabel("Stop and transcribe").click();
   await expect(draft).toHaveValue("Order one dosa");
-  await draft.fill("Order two dosas");
   expect(uploads).toBe(1);
+  await page.getByLabel("Record voice message").hover();
+  await page.mouse.down();
+  await expect(page.getByLabel("Stop and transcribe")).toBeVisible();
+  await page.waitForTimeout(450);
+  await page.mouse.move(10, 10);
+  await page.mouse.up();
+  await expect(draft).toHaveValue("Order one dosa one dosa");
+  await draft.fill("Order two dosas");
+  expect(uploads).toBe(2);
   expect(sends).toBe(0);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
