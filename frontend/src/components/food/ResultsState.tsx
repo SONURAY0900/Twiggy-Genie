@@ -1,3 +1,4 @@
+import { Button, Skeleton } from "../ui/Controls";
 import { useState, useEffect } from "react";
 export function ResultsState({
   error,
@@ -15,9 +16,9 @@ export function ResultsState({
     return (
       <div role="alert" className="py-8 text-center">
         <p>{error.message}</p>
-        <button className="cta mt-4" onClick={retry}>
+        <Button className="mt-4" onClick={retry}>
           Retry
-        </button>
+        </Button>
       </div>
     );
   return (
@@ -25,7 +26,7 @@ export function ResultsState({
       {slow ? "The server is waking up…" : "Loading…"}
       <div className="listings motion-safe:animate-pulse mt-4">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="rounded-3xl h-48 bg-stone-400/20" />
+          <Skeleton key={i} className="h-48" />
         ))}
       </div>
     </div>

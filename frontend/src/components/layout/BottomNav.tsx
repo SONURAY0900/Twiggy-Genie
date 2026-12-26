@@ -1,8 +1,8 @@
-import { House, Sparkles, ReceiptText } from "lucide-react";
+import { House, MessageSquareText, ReceiptText } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 const pages = [
   ["/", "Home", House],
-  ["/genie", "Ask Genie", Sparkles],
+  ["/genie", "Ask Genie", MessageSquareText],
   ["/orders", "Orders", ReceiptText],
 ] as const;
 export function BottomNav() {

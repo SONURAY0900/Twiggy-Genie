@@ -1,4 +1,10 @@
-import { Check, ChevronDown, LoaderCircle, Sparkles, X } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  LoaderCircle,
+  MessageSquareText,
+  X,
+} from "lucide-react";
 import type { Tool } from "@/api/chat";
 const labels: Record<string, string> = {
   search_restaurants: "Find restaurants",
@@ -14,7 +20,7 @@ export function ToolTrace({ tools }: { tools: Tool[] }) {
   return (
     <details className="trace">
       <summary className="row">
-        <Sparkles size={15} />
+        <MessageSquareText size={15} />
         {tools.length} tool {tools.length === 1 ? "call" : "calls"}
         <ChevronDown size={15} />
       </summary>

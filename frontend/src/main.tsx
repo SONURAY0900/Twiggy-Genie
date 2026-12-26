@@ -27,7 +27,6 @@ import { ProtectedRoute } from "./components/layout/ProtectedRoute";
 import { Login } from "./pages/Login";
 import { Signup } from "./pages/Signup";
 import "@fontsource-variable/dm-sans";
-import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./index.css";
 import "./pages/market.css";
 import "./components/food/cart.css";

@@ -1,13 +1,7 @@
+import { Stepper, Skeleton, Button } from "../ui/Controls";
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  Clock3,
-  Minus,
-  Plus,
-  ShoppingBag,
-  Trash2,
-} from "lucide-react";
+import { ArrowRight, Clock3, ShoppingBag } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { changeCart } from "@/api/cart";
 import {
@@ -27,7 +21,7 @@ function Loading() {
   }, []);
   return (
     <div aria-live="polite">
-      <div className="h-20 mb-3 bg-stone-400/15 rounded-xl motion-safe:animate-pulse" />
+      <Skeleton className="mb-3" />
       {slow ? "The server is waking up…" : "Loading cart…"}
     </div>
   );
@@ -94,35 +88,15 @@ export function CartContents({
           <li key={i.dish_id}>
             <strong>{i.name}</strong>
             <div className="row between">
-              <div className="cartQty">
-                <button
-                  disabled={busy}
-                  aria-label={
-                    (i.quantity === 1
-                      ? "Remove from cart "
-                      : "Reduce cart quantity of ") + i.name
-                  }
-                  onClick={() =>
-                    change.mutate({ dish: i.dish_id, quantity: i.quantity - 1 })
-                  }
-                >
-                  {i.quantity === 1 ? (
-                    <Trash2 size={15} />
-                  ) : (
-                    <Minus size={15} />
-                  )}
-                </button>
-                <b>{i.quantity}</b>
-                <button
-                  disabled={busy || i.quantity >= 100}
-                  aria-label={"Add another " + i.name}
-                  onClick={() =>
-                    change.mutate({ dish: i.dish_id, quantity: i.quantity + 1 })
-                  }
-                >
-                  <Plus size={15} />
-                </button>
-              </div>
+              <Stepper
+                name={i.name}
+                quantity={i.quantity}
+                busy={busy}
+                cart
+                change={(quantity) =>
+                  change.mutate({ dish: i.dish_id, quantity })
+                }
+              />
               <span>₹{i.price * i.quantity}</span>
             </div>
           </li>
@@ -148,14 +122,14 @@ export function CartContents({
           </p>
         )
       )}
-      <button
-        className="cta cartAction"
+      <Button
+        className="cartAction"
         disabled={busy || capped}
         onClick={proceed}
       >
         {label}
         <ArrowRight size={17} />
-      </button>
+      </Button>
     </div>
   );
 }

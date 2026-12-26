@@ -21,7 +21,6 @@ import { problem } from "@/api/client";
 import { useAuth } from "@/store/auth";
 import { useUI } from "@/store/ui";
 import { Waiting } from "./ProtectedRoute";
-import { Bowl } from "./Bowl";
 import "./auth.css";
 
 const fields = {
@@ -124,7 +123,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           <br />
           <em>made easy.</em>
         </div>
-        <Bowl />
       </aside>
       <section className="entry">
         <div className="row between">

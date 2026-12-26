@@ -2,7 +2,6 @@ import { ChatStatus } from "../order/ChatStatus";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Plus } from "lucide-react";
-import { Genie } from "../Brand";
 import { ToolTrace } from "./ToolTrace";
 import { PreviewCard } from "../food/PreviewCard";
 import { matchesCart, remaining } from "@/api/orders";
@@ -138,7 +137,6 @@ export function MessageList({
         const pending = last && (t.preview || t.cancel_request);
         return (
           <div key={i} className={"message " + t.role}>
-            {t.role === "assistant" && <Genie size={32} />}
             <div className="bubble">
               {!!t.tools?.length && <ToolTrace tools={t.tools} />}
               {t.suggestions ? (

@@ -5,12 +5,14 @@ export function Sheet({
   title,
   children,
   close,
+  drawer = false,
   wide = false,
   dismissible = true,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
+  drawer?: boolean;
   wide?: boolean;
   dismissible?: boolean;
 }) {
@@ -25,7 +27,7 @@ export function Sheet({
         <Dialog.Overlay className="veil" />
         <Dialog.Content
           aria-describedby={undefined}
-          className={"sheet " + (wide ? "wide" : "")}
+          className={"sheet " + (drawer ? "drawer" : wide ? "wide" : "")}
         >
           <div className="row between mb-5">
             <Dialog.Title>{title}</Dialog.Title>

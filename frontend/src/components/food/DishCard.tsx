@@ -1,4 +1,5 @@
-import { Flame, Plus, Minus } from "lucide-react";
+import { Stepper } from "../ui/Controls";
+import { Flame, Plus } from "lucide-react";
 import type { MenuDish } from "@/api/restaurants";
 export function DishCard({
   dish,
@@ -46,23 +47,13 @@ export function DishCard({
         <div className="row between mt-2">
           <strong>₹{dish.price}</strong>
           {quantity ? (
-            <div className="stepper">
-              <button
-                aria-label={"Decrease " + dish.name}
-                disabled={busy}
-                onClick={() => change(quantity - 1)}
-              >
-                <Minus size={16} />
-              </button>
-              <span>{quantity}</span>
-              <button
-                aria-label={"Increase " + dish.name}
-                disabled={busy || !!reason || quantity >= 100}
-                onClick={() => change(quantity + 1)}
-              >
-                <Plus size={16} />
-              </button>
-            </div>
+            <Stepper
+              name={dish.name}
+              quantity={quantity}
+              busy={busy}
+              blocked={!!reason}
+              change={change}
+            />
           ) : (
             <button
               className="pill addDish"

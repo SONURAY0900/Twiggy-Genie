@@ -1,8 +1,8 @@
+import { Chip } from "../ui/Controls";
 import { useEffect, useState } from "react";
 import { Search, X } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { cuisines } from "./RestaurantCard";
-import { Bowl } from "../layout/Bowl";
 export function Filters({ budget }: { budget: number }) {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
@@ -34,7 +34,6 @@ export function Filters({ budget }: { budget: number }) {
   return (
     <>
       <div className="craving">
-        <Bowl />
         <h1>
           What are you <em>craving?</em>
         </h1>
@@ -69,14 +68,13 @@ export function Filters({ budget }: { budget: number }) {
           ["min_rating", "4", "4+ stars"],
           ["max_price", String(budget), "Up to ₹" + budget],
         ].map(([key, value, label]) => (
-          <button
-            className="pill"
+          <Chip
             key={key}
             aria-pressed={params.get(key) === value}
             onClick={() => choose(key, value)}
           >
             {label}
-          </button>
+          </Chip>
         ))}
         {params.size > 0 && (
           <button

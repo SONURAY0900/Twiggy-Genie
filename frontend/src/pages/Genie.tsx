@@ -8,11 +8,10 @@ import {
   LoaderCircle,
   Plus,
   SlidersHorizontal,
-  Sparkles,
+  MessageSquareText,
   Utensils,
   WalletMinimal,
 } from "lucide-react";
-import { Genie as Mascot } from "@/components/Brand";
 import { diets } from "@/api/profile";
 import { useProfile } from "@/hooks/useProfile";
 import { useChat } from "@/hooks/useChat";
@@ -40,7 +39,7 @@ const prompts = [
     text: "Find a quick bite within 30 minutes",
   },
   {
-    icon: Sparkles,
+    icon: MessageSquareText,
     label: "Surprise me",
     text: "Pick a surprise dish that fits my preferences and add it to my cart",
   },
@@ -102,7 +101,6 @@ export function Genie({
         <>
           <div className="row between threadTitle">
             <div className="row">
-              <Mascot size={34} />
               <h3>Ask Genie</h3>
             </div>
             <button
@@ -132,9 +130,6 @@ export function Genie({
         </>
       ) : (
         <>
-          <div className="mascot">
-            <Mascot size={82} />
-          </div>
           <h1>
             What should we <em>order?</em>
           </h1>

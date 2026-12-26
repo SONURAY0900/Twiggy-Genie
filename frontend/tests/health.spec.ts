@@ -434,7 +434,8 @@ test("account validates and updates contact metadata and signs out", async ({
   await page.getByText("Save details").click();
   await expect(page.getByText("Contact details saved.")).toBeVisible();
   expect(saved).toEqual({ name: "Test Person", phone: "+919876543210" });
-  await page.getByRole("button", { name: "Home", exact: true }).click();
+  await page.getByRole("link", { name: "Twiggy Genie", exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
   await page.getByRole("link", { name: "Account" }).click();
   await expect(page.getByLabel("Full name")).toHaveValue("Test Person");
   await page.getByRole("button", { name: "Sign out" }).click();
