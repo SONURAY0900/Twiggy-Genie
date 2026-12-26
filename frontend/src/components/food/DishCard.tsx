@@ -28,7 +28,8 @@ export function DishCard({
             {dish.jain_friendly && " · Jain"}
           </span>
           <small>
-            ★ {dish.rating} · {dish.eta_minutes} min
+            ★ {dish.rating}
+            {dish.eta_minutes != null && " · " + dish.eta_minutes + " min"}
           </small>
         </div>
         <h3>{dish.name}</h3>

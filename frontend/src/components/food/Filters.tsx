@@ -6,13 +6,14 @@ export function Filters({ budget }: { budget: number }) {
   const [params, setParams] = useSearchParams();
   function choose(key: string, value: string) {
     const next = new URLSearchParams(params);
+    next.delete("page");
     if (value && params.get(key) !== value) next.set(key, value);
     else next.delete(key);
     setParams(next);
   }
   return (
     <>
-      <h1>Browse by cuisine</h1>
+      <h2>Browse by cuisine</h2>
       <div className="chips" role="group" aria-label="Cuisine">
         {["", ...cuisines].map((c) => (
           <button
@@ -41,11 +42,13 @@ export function Filters({ budget }: { budget: number }) {
             {label}
           </Chip>
         ))}
-        {params.size > 0 && (
+        {[...params.keys()].some((key) => key !== "view" && key !== "page") && (
           <button
             className="row textlink"
             onClick={() => {
-              setParams({});
+              setParams(
+                params.get("view") === "dishes" ? { view: "dishes" } : {},
+              );
             }}
           >
             <X size={15} />

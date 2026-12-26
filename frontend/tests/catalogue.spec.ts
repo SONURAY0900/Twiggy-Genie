@@ -6,7 +6,12 @@ async function waitForPhotos(page: import("@playwright/test").Page) {
     await document.fonts.ready;
     await Promise.all(
       [...document.images]
-        .filter((img) => img.getBoundingClientRect().top < innerHeight)
+        .filter(
+          (img) =>
+            img.matches("img.photo") &&
+            img.getBoundingClientRect().top < innerHeight &&
+            img.getBoundingClientRect().bottom > 0,
+        )
         .map((img) => img.decode().catch(() => {})),
     );
   });
@@ -153,6 +158,8 @@ test("cart panel syncs edits across desktop, mobile and reload", async ({
 test("checkout invalidates a changed preview and places a single order", async ({
   page,
 }) => {
+  // Five map sizes each allow up to five seconds for external tiles.
+  test.setTimeout(60000);
   const submissions: string[] = [];
   page.on("request", (r) => {
     if (r.method() === "POST" && r.url().endsWith("/api/orders"))
@@ -338,4 +345,44 @@ test("account displays a token once, copies and revokes it", async ({
   await page.getByText("Yes, revoke").click();
   await expect(create).toBeEnabled();
   await expect(page.getByText("Token revoked.")).toBeVisible();
+});
+
+test("explore every city and open a remote dish without moving delivery", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const venues = page.getByRole("button", { name: /Restaurants 120/ });
+  await expect(venues).toBeVisible();
+  await expect(page.locator(".listing")).toHaveCount(120);
+  await page.getByRole("button", { name: /Dishes 3,000/ }).click();
+  await expect(page.locator(".listing")).toHaveCount(48);
+  await page.getByLabel("Dish page", { exact: true }).selectOption("63");
+  await expect(page.locator(".listing")).toHaveCount(24);
+  await page.getByLabel("Browse city").selectOption("Mumbai");
+  await expect(page.getByRole("button", { name: /Dishes 500/ })).toBeVisible();
+  await expect(page.getByLabel("Dish page", { exact: true })).toHaveValue("1");
+  await page.reload();
+  await expect(page.getByLabel("Browse city")).toHaveValue("Mumbai");
+  const item = page.locator(".listing").first();
+  await expect(item).toContainText("Mumbai");
+  await expect(item).toContainText("Outside your delivery city");
+  for (const width of [1440, 360]) {
+    await page.setViewportSize({ width, height: 900 });
+    await waitForPhotos(page);
+    await page.screenshot({ path: "test-results/dishes-" + width + ".jpg" });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  const name = await item.locator("h3").innerText();
+  await item.click();
+  await expect(page.locator(".dishCard").first()).toContainText(name);
+  await expect(page.locator(".dishCard button:enabled")).toHaveCount(0);
+  await page.getByText("Back to dishes").click();
+  await expect(page.getByLabel("Browse city")).toHaveValue("Mumbai");
+  await page.getByRole("button", { name: /Restaurants 20/ }).click();
+  await expect(page.locator(".listing")).toHaveCount(20);
+  await page.getByLabel("Browse city").selectOption("all");
+  await expect(venues).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bengaluru" })).toBeVisible();
 });

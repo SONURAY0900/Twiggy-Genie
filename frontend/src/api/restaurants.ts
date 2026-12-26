@@ -29,3 +29,9 @@ export function menu(id: string, query: string, signal: AbortSignal) {
     signal,
   );
 }
+
+export type DishPage = components["schemas"]["DishPage"];
+export const pageSize = 48;
+export function dishPage(query: string, signal: AbortSignal) {
+  return api<DishPage>("/dishes?" + query, "GET", undefined, signal);
+}

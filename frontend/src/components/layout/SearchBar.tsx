@@ -12,6 +12,7 @@ export function SearchBar() {
     if (pathname !== "/" || term === query) return;
     const t = setTimeout(() => {
       const next = new URLSearchParams(params);
+      next.delete("page");
       if (term) next.set("q", term);
       else next.delete("q");
       set(next, { replace: true });

@@ -8,6 +8,8 @@ React Router keeps search, cuisine, price, rating, delivery time and sort in the
 
 Routes load on demand. Shared theme tokens and controls cover the cart drawer, checkout and Genie. The header keeps restaurant search in the URL while menu search and the vegetarian toggle narrow the current response locally. Cuisine galleries rotate across restaurant cards. Menu rows use the longest matching dish keyword and separate repeated photos where possible. Missing images leave a neutral slot. All photos are illustrative and served locally.
 
+Home uses an explicit browse city or all cities independently of the profile. The restaurant tab counts matching dishes, while the dish tab requests 48 items per page from `GET /api/dishes`. Both use the same catalogue guard. Remote items have a null ETA and a disabled reason. Opening a dish puts it first in the menu and keeps view, page and filters in the return URL. Only the delivery city can accept orders.
+
 The authenticated catalogue accepts `browse=true` to include closed restaurants and supply a disabled reason for restricted menu items. Genie and MCP retain the default filtering. The cart service independently checks each addition. The menu, basket and streamed chat updates share a per-user cart cache.
 
 After explicit approval, `POST /api/cart/replace` checks the cart version under the same profile and cart locks used for checkout. It removes the old lines and validates the new dish inside one transaction. The spending limit survives a switch. A failed check rolls back the change, and a successful switch advances the version so previous previews become stale.

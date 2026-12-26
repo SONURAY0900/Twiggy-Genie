@@ -30,13 +30,18 @@ export function RestaurantCard({
         </span>
       </div>
       <div className="row between details">
-        <span>{item.cuisine}</span>
+        <span>
+          {item.city} · {item.cuisine}
+        </span>
         <strong>
-          {item.eta_minutes} min{!item.is_open && " when open"}
+          {item.eta_minutes === null
+            ? "Browse only"
+            : item.eta_minutes + " min" + (!item.is_open ? " when open" : "")}
         </strong>
       </div>
       <div className="muted">
-        From ₹{item.min_price} · {"₹".repeat(item.price_band)}
+        From ₹{item.min_price} · {item.matches}{" "}
+        {item.matches === 1 ? "dish" : "dishes"}
       </div>
     </Link>
   );

@@ -8,6 +8,8 @@ The redesigned interface uses shared light and dark tokens, route-level loading 
 
 [Sign in](docs/screenshots/login.png) · [Create account](docs/screenshots/signup.png) · [View Home on mobile](docs/screenshots/home-390.jpg) · [Desktop menu](docs/screenshots/menu-1440.jpg) · [Mobile menu](docs/screenshots/menu-360.jpg)
 
+[Browse dishes on desktop](docs/screenshots/dishes-1440.jpg) · [Browse dishes on mobile](docs/screenshots/dishes-360.jpg)
+
 [Checkout on desktop](docs/screenshots/checkout-1440.jpg) · [Checkout on mobile](docs/screenshots/checkout-360.jpg)
 
 [Live tracking](docs/screenshots/track-1440.jpg) · [Mobile tracking](docs/screenshots/track-360.jpg) · [Order history](docs/screenshots/orders-1440.jpg) · [Mobile history](docs/screenshots/orders-360.jpg). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
@@ -15,7 +17,7 @@ The redesigned interface uses shared light and dark tokens, route-level loading 
 ## Try the app
 
 1. Visit /signup to register with your name, email, phone and password. Confirm your email if prompted. Sign in at /login and complete your delivery profile to unlock ordering.
-2. On Home, search by restaurant, cuisine or dish. Open a restaurant to see matching dishes or choose **View full menu**. Use **Ask Genie** to try “Order one Mysore Masala Dosa under ₹500” in Bengaluru. Expand the tool calls to see what Genie checked.
+2. Home starts with **All cities**. Switch between **Restaurants** and **Dishes** or choose a city to narrow the results without changing your delivery address. The supplied catalogue has 120 venues and 3,000 menu items across six cities. Dishes appear 48 per page. Search by restaurant, cuisine or dish. Open a restaurant to see matching dishes or choose **View full menu**. Use **Ask Genie** to try “Order one Mysore Masala Dosa under ₹500” in Bengaluru. Expand the tool calls to see what Genie checked.
 3. Use the desktop cart drawer or mobile cart bar to edit quantities. Choose **Checkout**, check your address, ETA and cash-on-delivery total, then select **Review order**. Confirm within five minutes. Cart changes require a fresh preview. Orders above ₹2,000 need a second approval. Orders are simulated. No money changes hands and no food is dispatched. Open Orders to track progress or cancel while eligible.
 4. Sign out from Account. Automated evaluations use the separate /api/eval/token endpoint.
 
@@ -84,7 +86,7 @@ Use the interactive [FastAPI docs](http://localhost:8000/docs) for request field
 
 1. Send email and password to POST `/api/auth/signup`. Complete email confirmation if requested. POST `/api/auth/login` returns the Supabase session. Pass the access token as a bearer token. PUT `/api/profile` saves address, coordinates, city, diet, allergens and budget in rupees.
 2. For isolated tests, POST `/api/eval/token` with `{"city":"Bengaluru","diet":"veg","allergens":["peanut"],"budget":500}`. Use the returned token for 24 hours. Test profiles start at city-centre coordinates.
-3. GET `/api/restaurants` accepts q, cuisine, veg, max_price, min_rating, min_spice and max_eta. GET `/api/restaurants/R001/menu` returns eligible dishes. Availability uses the supplied is_open flag. ETA assumes travel at 20 km/h.
+3. GET `/api/restaurants` accepts q, cuisine, veg, max_price, min_rating, min_spice and max_eta. GET `/api/restaurants/R001/menu` returns eligible dishes. Home uses `browse=true&city=all` or a supported city name for read-only exploration across cities. GET `/api/dishes` supports the same browsing filters plus sort and offset. Remote menus have no delivery ETA and cannot be added to the cart. Availability uses the supplied is_open flag. ETA assumes travel at 20 km/h.
 4. POST `/api/cart/items` with `{"dish_id":"D0001","quantity":1}`. GET `/api/cart` shows totals. PATCH or DELETE `/api/cart/items/D0001` changes quantity or removes the item. The cart can exceed the default budget but checkout then requires explicit approval.
 5. POST `/api/orders/preview` returns a five-minute confirmation. Show the preview and wait for consent before sending `{"confirmation_id":"<id>","confirmed":true}` to POST `/api/orders`. Include `accept_over_budget: true` only when explicitly authorized. For SECOND_APPROVAL_REQUIRED, ask again and repeat with `second_approval: true` after the second approval.
 6. GET `/api/orders` lists orders. GET `/api/orders/{order_id}` returns items and history. Reads advance the simulation at 5%, 15%, 65% and 100% of the estimated duration. POST `/api/orders/{order_id}/cancel` works while placed or accepted.
@@ -265,6 +267,8 @@ See the [Render Blueprint](render.yaml) and [release checklist](docs/RENDER.md) 
 Set `TWIGGY_MENU_TEST=1` with the disposable database configuration described above and run `npm.cmd test -- tests/catalogue.spec.ts` in frontend to verify search, menu restrictions, quantity updates and switching restaurants.
 
 ## AI usage log
+
+Codex added city filtering, restaurant and dish views, paged catalogue browsing and tests for cross-city ordering restrictions.
 
 Codex added hold-to-talk and nearby menu links, tested a synthetic recording through live Whisper, and prepared the optional catalogue importer. The original restaurant and dish data remains unchanged.
 

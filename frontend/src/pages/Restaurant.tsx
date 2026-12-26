@@ -24,19 +24,26 @@ export function Restaurant() {
   const [params, setParams] = useSearchParams();
   const { profile } = useProfile();
   const filters = browseParams(params);
-  const query = params.has("full") ? "browse=true" : filters;
+  const filtered = !params.has("full") && filters !== "browse=true";
+  const query = (filtered ? filters : "browse=true") + "&city=all";
   const back = new URLSearchParams(params);
   back.delete("full");
+  back.delete("dish");
   const { data, error, refetch } = useQuery({
     queryKey: ["menu", profile, id, query],
     queryFn: ({ signal }) => menu(id, query, signal),
   });
+  const selected = params.get("dish");
   const dishes =
     data?.dishes.filter(
       (d) =>
         (!veg || d.veg_type === "veg") &&
         d.name.toLowerCase().includes(term.toLowerCase().trim()),
     ) ?? [];
+  if (selected)
+    dishes.sort(
+      (a, b) => Number(b.id === selected) - Number(a.id === selected),
+    );
   const rows = menuRows(data?.cuisine ?? "", dishes);
   const { data: cart, error: cartError } = useCart();
   const chatBusy = useSession((s) => s.busy);
@@ -78,7 +85,9 @@ export function Restaurant() {
         to={{ pathname: "/", search: back.toString() }}
       >
         <ArrowLeft size={17} />
-        Back to restaurants
+        {params.get("view") === "dishes"
+          ? "Back to dishes"
+          : "Back to restaurants"}
       </Link>
       {error || !data ? (
         <ResultsState error={error} retry={() => void refetch()} />
@@ -97,10 +106,15 @@ export function Restaurant() {
               </p>
             </div>
           </div>
+          {data.city !== profile.city && (
+            <p className="menuProblem mt-4">
+              Browsing {data.city}. To order here, select a delivery address in{" "}
+              {data.city}.
+            </p>
+          )}
           <div className="wrap between my-6">
             <h2>
-              {query === "browse=true" ? "Full menu" : "Matching dishes"} (
-              {dishes.length})
+              {filtered ? "Matching dishes" : "Full menu"} ({dishes.length})
             </h2>
             {filters !== "browse=true" && (
               <button
