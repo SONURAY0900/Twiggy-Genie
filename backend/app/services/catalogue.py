@@ -16,17 +16,20 @@ def travel(profile, restaurant):
 
 
 def catalogue(db, profile, filters, rid=None):
+    # Only explicit browsing can cross city boundaries or include blocked dishes.
+    explore = filters.browse and filters.city is not None
+    city = filters.city if explore else profile["city"]
     rows = query(
         db,
         """SELECT r.id as rid,r.name as restaurant,r.cuisine,r.city,r.lat,r.lng,
         r.is_open,r.rating as restaurant_rating,r.open_hours,r.price_band,d.*
         FROM twiggy.restaurants r JOIN twiggy.dishes d ON r.id=d.restaurant_id
-        WHERE r.city=:city AND (r.is_open OR :browse) AND r.rating>=:rating
+        WHERE (:city='all' OR r.city=:city) AND (r.is_open OR :browse) AND r.rating>=:rating
         AND (:rid='' OR r.id=:rid)
         AND (:cuisine='' OR lower(r.cuisine)=lower(:cuisine))
         ORDER BY r.rating DESC,r.id,d.rating DESC,d.id""",
         browse=filters.browse,
-        city=profile["city"],
+        city=city,
         rating=filters.min_rating,
         rid=rid or "",
         cuisine=filters.cuisine,
@@ -42,7 +45,7 @@ def catalogue(db, profile, filters, rid=None):
         ) or not known_dish(row):
             continue
         reason = restriction(profile, row)
-        if reason and not (rid and filters.browse):
+        if reason and not (explore or (rid and filters.browse)):
             continue
         if filters.veg is not None and (row["veg_type"] == "veg") != filters.veg:
             continue
@@ -61,8 +64,13 @@ def catalogue(db, profile, filters, rid=None):
             ).casefold()
         ):
             continue
-        eta = travel(profile, row) + row["prep_minutes"]
-        if eta > filters.max_eta or row["spice_level"] < filters.min_spice:
+        local = row["city"] == profile["city"]
+        eta = travel(profile, row) + row["prep_minutes"] if local else None
+        if not local and filters.max_eta < 100000:
+            continue
+        if (eta is not None and eta > filters.max_eta) or row[
+            "spice_level"
+        ] < filters.min_spice:
             continue
         restaurant = results.setdefault(
             row["rid"],
@@ -92,10 +100,12 @@ def catalogue(db, profile, filters, rid=None):
                 "prep_minutes",
             )
         }
-        if filters.browse and rid:
+        if filters.browse and (rid or explore):
             dish["allergens"] = [
                 a if a in GROUPS else "unknown" for a in dish["allergens"]
             ]
+            if not local:
+                reason = "Outside your delivery city"
             dish["disabled_reason"] = reason if row["is_open"] else "Restaurant closed"
         restaurant["dishes"].append(
             {**dish, "price": row["price_paise"] / 100, "eta_minutes": eta}

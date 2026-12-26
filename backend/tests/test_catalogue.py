@@ -63,3 +63,55 @@ def test_browse_only_explains_blocks(client):
             ).status_code
             == 409
         )
+
+
+def test_explore_every_city_without_moving_delivery(client):
+    user = account(client, allergens=["gluten"])
+    path = "/api/restaurants?browse=true&city="
+    venues = client.get(path + "all", headers=user).json()
+    assert len(venues) == 120
+    assert sum(r["matches"] for r in venues) == 3000
+    assert sum(not r["is_open"] for r in venues) == 9
+    for city in {r["city"] for r in venues}:
+        local = client.get(path + city, headers=user).json()
+        assert len(local) == 20
+        assert sum(r["matches"] for r in local) == 500
+        assert all(r["city"] == city for r in local)
+    assert client.get(path + "Atlantis", headers=user).status_code == 422
+    assert client.get("/api/restaurants?city=all", headers=user).status_code == 422
+    remote = next(r for r in venues if r["city"] == "Mumbai" and r["is_open"])
+    assert remote["eta_minutes"] is None
+    url = f"/api/restaurants/{remote['id']}/menu"
+    assert client.get(url, headers=user).status_code == 404
+    menu = client.get(url + "?browse=true&city=all", headers=user).json()
+    assert len(menu["dishes"]) == 25
+    assert all(
+        d["disabled_reason"] == "Outside your delivery city" for d in menu["dishes"]
+    )
+    assert (
+        client.post(
+            "/api/cart/items", headers=user, json={"dish_id": menu["dishes"][0]["id"]}
+        ).status_code
+        == 409
+    )
+    assert client.get("/api/profile", headers=user).json()["city"] == "Bengaluru"
+    assert client.get("/api/cart", headers=user).json()["items"] == []
+
+
+def test_dish_browse_pages_and_filters(client):
+    user = account(client)
+    url = "/api/dishes?browse=true&city=all"
+    first = client.get(url, headers=user).json()
+    last = client.get(url + "&offset=2976", headers=user).json()
+    assert (first["total"], first["restaurants"]) == (3000, 120)
+    assert len(first["dishes"]) == 48 and len(last["dishes"]) == 24
+    assert all(d["disabled_reason"] for d in last["dishes"])
+    result = client.get(
+        "/api/dishes?browse=true&city=Mumbai&veg=true&sort=price&max_price=300",
+        headers=user,
+    ).json()
+    assert result["dishes"]
+    assert all(
+        d["price"] <= 300 and d["veg_type"] == "veg" and d["city"] == "Mumbai"
+        for d in result["dishes"]
+    )

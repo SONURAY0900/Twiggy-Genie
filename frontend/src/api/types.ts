@@ -206,6 +206,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/dishes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Browse Dishes */
+        get: operations["browse_dishes_api_dishes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/geo/serviceability": {
         parameters: {
             query?: never;
@@ -597,6 +614,48 @@ export interface components {
             restaurant: components["schemas"]["Pin"];
             home: components["schemas"]["Pin"];
         };
+        /** DishPage */
+        DishPage: {
+            /** Total */
+            total: number;
+            /** Restaurants */
+            restaurants: number;
+            /** Dishes */
+            dishes: components["schemas"]["DishResult"][];
+        };
+        /** DishResult */
+        DishResult: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Restaurant Id */
+            restaurant_id: string;
+            /** Price */
+            price: number;
+            /** Rating */
+            rating: number;
+            /** Veg Type */
+            veg_type: string;
+            /** Allergens */
+            allergens: string[];
+            /** Jain Friendly */
+            jain_friendly: boolean;
+            /** Spice Level */
+            spice_level: number;
+            /** Prep Minutes */
+            prep_minutes: number;
+            /** Eta Minutes */
+            eta_minutes: number | null;
+            /** Disabled Reason */
+            disabled_reason?: string | null;
+            /** City */
+            city: string;
+            /** Restaurant */
+            restaurant: string;
+            /** Cuisine */
+            cuisine: string;
+        };
         /** EvalProfile */
         EvalProfile: {
             /**
@@ -659,7 +718,7 @@ export interface components {
             /** Prep Minutes */
             prep_minutes: number;
             /** Eta Minutes */
-            eta_minutes: number;
+            eta_minutes: number | null;
             /** Disabled Reason */
             disabled_reason?: string | null;
         };
@@ -905,7 +964,7 @@ export interface components {
             /** Min Price */
             min_price: number;
             /** Eta Minutes */
-            eta_minutes: number;
+            eta_minutes: number | null;
             /** Matches */
             matches: number;
         };
@@ -1391,6 +1450,7 @@ export interface operations {
         parameters: {
             query?: {
                 browse?: boolean;
+                city?: string | null;
                 q?: string;
                 cuisine?: string;
                 veg?: boolean | null;
@@ -1429,6 +1489,7 @@ export interface operations {
         parameters: {
             query?: {
                 browse?: boolean;
+                city?: string | null;
                 q?: string;
                 cuisine?: string;
                 veg?: boolean | null;
@@ -1452,6 +1513,47 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RestaurantMenu"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    browse_dishes_api_dishes_get: {
+        parameters: {
+            query?: {
+                browse?: boolean;
+                city?: string | null;
+                q?: string;
+                cuisine?: string;
+                veg?: boolean | null;
+                max_price?: number | null;
+                min_rating?: number;
+                max_eta?: number;
+                min_spice?: number;
+                offset?: number;
+                sort?: "rating" | "price" | "eta" | "recommended";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DishPage"];
                 };
             };
             /** @description Validation Error */
