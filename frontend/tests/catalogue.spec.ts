@@ -235,6 +235,14 @@ test("checkout invalidates a changed preview and places a single order", async (
   await expect(page.getByRole("timer")).toBeVisible();
   expect(submissions).toHaveLength(1);
   await page.getByText("Cancel preview").click();
+  await expect(page.getByRole("timer")).toHaveCount(0);
+  await expect(review).toBeEnabled();
+  await expect(
+    page.getByText("1 × Mysore Masala Dosa", { exact: true }),
+  ).toBeVisible();
+  await review.click();
+  await expect(page.getByRole("timer")).toBeVisible();
+  expect(submissions).toHaveLength(1);
 });
 
 test("address book adds, switches, edits and removes a saved pin", async ({

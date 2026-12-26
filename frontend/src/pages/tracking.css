@@ -3,21 +3,19 @@
   overflow-wrap: anywhere;
 }
 .orderPage h1 {
-  font-size: clamp(32px, 4vw, 48px);
-  letter-spacing: -0.045em;
-  margin-bottom: 7px;
+  margin-bottom: 8px;
 }
 .trackGrid {
   display: grid;
   grid-template-columns: minmax(235px, 0.82fr) minmax(0, 1.5fr);
   align-items: start;
-  gap: 18px;
+  gap: 16px;
 }
 .arrival {
-  background: #ffeddd;
-  padding: 12px 18px;
-  border-radius: 18px;
-  color: #a5330c;
+  background: var(--tint);
+  padding: 12px 16px;
+  border-radius: var(--control);
+  color: var(--accent);
 }
 .arrival strong {
   display: block;
@@ -26,23 +24,23 @@
   letter-spacing: -0.6px;
 }
 .arrival small {
-  color: #7b391d;
+  color: var(--accent);
 }
 .milestones li {
   position: relative;
   display: flex;
-  gap: 11px;
-  min-height: 62px;
+  gap: 12px;
+  min-height: 64px;
   color: var(--muted);
-  font-weight: 550;
-  font-size: 15px;
+  font-weight: 500;
+  font-size: 16px;
 }
 .milestones li:not(:last-child):before {
   content: "";
   position: absolute;
   top: 24px;
   bottom: 0;
-  left: 11px;
+  left: 12px;
   width: 2px;
   background: var(--line);
 }
@@ -60,25 +58,25 @@
 }
 .milestones .reached span,
 .milestones li.reached:not(:last-child):not([aria-current]):before {
-  background: #c23d10;
-  color: white;
-  border-color: #c23d10;
+  background: var(--green);
+  color: var(--paper);
+  border-color: var(--green);
 }
 .milestones li[aria-current] {
-  font-weight: 800;
+  font-weight: 700;
 }
 .milestones li:last-child {
   min-height: 32px;
 }
 .milestones small {
   font-size: 12px;
-  font-weight: 450;
+  font-weight: 400;
 }
 .deliveryMap {
   height: clamp(240px, 34vh, 360px);
-  border-radius: 16px;
+  border-radius: var(--control);
   isolation: isolate;
-  background: #ede9df;
+  background: var(--soft);
 }
 .routeMap small {
   display: block;
@@ -88,42 +86,39 @@
 .deliveryMap .deliveryPin {
   display: grid;
   place-items: center;
-  border: 3px solid white;
+  border: 3px solid var(--paper);
   border-radius: 50%;
-  background: #302722;
-  color: white;
-  box-shadow: 0 2px 8px #39241655;
-  font-weight: 800;
-  font-size: 15px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 700;
+  font-size: 16px;
 }
 .deliveryMap .homePin {
-  background: #196844;
+  background: var(--rating);
 }
 .deliveryMap .bikePin {
-  background: #c63b0b;
+  background: var(--accent);
   transition: transform 1s linear;
 }
 .deliveryMap .leaflet-control-attribution {
-  font-size: 10px;
+  font-size: 12px;
 }
-html[data-theme="dark"] .orderPage .textlink {
-  color: #ffad8a;
-}
+
 @media (max-width: 740px), (min-width: 981px) and (max-width: 1080px) {
   .trackGrid {
     grid-template-columns: minmax(0, 1fr);
   }
   .orderPage {
-    padding-top: 18px;
+    padding-top: 16px;
   }
   .trackGrid .receipt {
     padding: 17px;
   }
   .milestones li {
-    min-height: 49px;
+    min-height: 52px;
   }
   .arrival {
-    padding: 10px 12px;
+    padding: 12px 12px;
   }
   .arrival strong {
     font-size: 20px;
@@ -132,26 +127,50 @@ html[data-theme="dark"] .orderPage .textlink {
 
 .historyEntry {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 .historyEntry .billHeading {
   margin-top: 6px;
   padding-top: 14px;
 }
 .historyStatus {
-  background: var(--paper);
+  background: var(--soft);
   font-size: 14px;
   font-weight: 700;
   padding: 6px 12px;
-  border-radius: 30px;
+  border-radius: var(--control);
 }
 .inTransit {
-  background: #ffeddd;
-  color: #a5330c;
+  background: var(--tint);
+  color: var(--accent);
 }
 
 .orderPage .reorder {
-  background: #fff1e7;
-  color: #a63109;
-  border-color: #fac7a7;
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.historyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 16px;
+}
+.orderPage {
+  max-width: 980px;
+  margin: auto;
+}
+.orderPage .receipt {
+  border: 1px solid var(--line);
+  border-radius: var(--card);
+  padding: 20px;
+}
+.milestones .reached span,
+.deliveryMap .homePin {
+  background: var(--rating);
+  color: var(--white);
+  border-color: var(--rating);
+}
+.deliveryMap .bikePin {
+  color: var(--on-action);
 }

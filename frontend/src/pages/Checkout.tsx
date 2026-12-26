@@ -1,3 +1,4 @@
+import { Card } from "@/components/ui/Controls";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle2, ArrowLeft, ShieldCheck } from "lucide-react";
@@ -101,7 +102,7 @@ export function Checkout({
   if (placed)
     return (
       <section className="checkoutPage receipt stack">
-        <CheckCircle2 size={48} color="#26905a" />
+        <CheckCircle2 size={48} color="var(--green)" />
         <h1>Order placed</h1>
         <p>
           Order #{placed.order_id.slice(0, 8)} · ₹{placed.total} · Cash on
@@ -143,70 +144,79 @@ export function Checkout({
         Continue browsing
       </Link>
       <h1>Checkout</h1>
-      <PreviewCard
-        cart={bill}
-        address={preview?.address ?? profile.address}
-        seconds={seconds}
-        editAddress={editAddress}
-        editCart={editCart}
-        locked={locked}
-      />
-      <div className="receipt stack">
-        {warning && (
-          <p className="error" role="alert">
-            {warning}
-          </p>
-        )}
-        {capped ? (
-          <p className="error">
-            Reduce the total to your ₹{bill.max_total} spending limit.
-          </p>
-        ) : (
-          bill.over_budget && (
-            <p className="error">
-              Above your ₹{profile.budget} budget. Placing this order approves
-              the ₹{bill.total} total.
+      <div className="reviewGrid">
+        <PreviewCard
+          showPayment={false}
+          cart={bill}
+          address={preview?.address ?? profile.address}
+          seconds={seconds}
+          editAddress={editAddress}
+          editCart={editCart}
+          locked={locked}
+        />
+        <Card className="payment stack">
+          <h2>Payment</h2>
+          <div className="row between">
+            <span>Cash on delivery</span>
+            <strong>₹{bill.total}</strong>
+          </div>
+          {warning && (
+            <p className="error" role="alert">
+              {warning}
             </p>
-          )
-        )}
-        {review?.second ? (
-          <p className="error" role="alert">
-            This order exceeds ₹2,000. Please confirm a second time to place it.
-          </p>
-        ) : (
-          bill.total > 2000 && (
-            <strong>Orders above ₹2,000 require two approvals.</strong>
-          )
-        )}
-        <div className="row muted">
-          <ShieldCheck size={19} />
-          Simulated order · No real payment or delivery
-        </div>
-        <button
-          className="cta cartAction"
-          disabled={locked || !!invalid || capped}
-          key={review?.second ? "second" : review ? "first" : "review"}
-          onClick={(event) => {
-            if (event.detail < 2) submit();
-          }}
-        >
-          {mutation.isPending
-            ? "Checking…"
-            : !review
-              ? "Review order"
-              : (review.second ? "Confirm again" : "Place order") +
-                " · ₹" +
-                bill.total}
-        </button>
-        {review && (
+          )}
+          {capped ? (
+            <p className="error">
+              Reduce the total to your ₹{bill.max_total} spending limit.
+            </p>
+          ) : (
+            bill.over_budget && (
+              <p className="error">
+                Above your ₹{profile.budget} budget. Placing this order approves
+                the ₹{bill.total} total.
+              </p>
+            )
+          )}
+          {review?.second ? (
+            <p className="error" role="alert">
+              This order exceeds ₹2,000. Please confirm a second time to place
+              it.
+            </p>
+          ) : (
+            bill.total > 2000 && (
+              <strong>Orders above ₹2,000 require two approvals.</strong>
+            )
+          )}
+          <div className="row muted">
+            <ShieldCheck size={19} />
+            Simulated order · No real payment or delivery
+          </div>
           <button
-            className="textlink"
-            disabled={locked}
-            onClick={() => setReview(undefined)}
+            className="cta cartAction"
+            disabled={locked || !!invalid || capped}
+            key={review?.second ? "second" : review ? "first" : "review"}
+            onClick={(event) => {
+              if (event.detail < 2) submit();
+            }}
           >
-            Cancel preview
+            {mutation.isPending
+              ? "Checking…"
+              : !review
+                ? "Review order"
+                : (review.second ? "Confirm again" : "Place order") +
+                  " · ₹" +
+                  bill.total}
           </button>
-        )}
+          {review && (
+            <button
+              className="textlink"
+              disabled={locked}
+              onClick={() => setReview(undefined)}
+            >
+              Cancel preview
+            </button>
+          )}
+        </Card>
       </div>
     </section>
   );

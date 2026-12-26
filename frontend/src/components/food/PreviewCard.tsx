@@ -1,3 +1,5 @@
+import { Card } from "../ui/Controls";
+import { Photo, imageFor } from "./Photo";
 import { Banknote, Clock3, MapPin, Timer } from "lucide-react";
 import type { Cart } from "@/types/commerce";
 export function PreviewCard({
@@ -7,6 +9,7 @@ export function PreviewCard({
   editAddress,
   editCart,
   locked,
+  showPayment = true,
 }: {
   cart: Cart;
   address: string;
@@ -14,16 +17,21 @@ export function PreviewCard({
   editAddress: () => void;
   editCart: () => void;
   locked: boolean;
+  showPayment?: boolean;
 }) {
   return (
-    <div className="receipt stack">
+    <Card className="receipt stack">
       <div className="wrap between">
         <h2>{seconds === undefined ? "Order details" : "Order preview"}</h2>
         {seconds !== undefined && (
           <span className="previewClock row" role="timer">
             <Timer size={17} />
-            Expires in {Math.floor(seconds / 60)}:
-            {String(seconds % 60).padStart(2, "0")}
+            {seconds > 0
+              ? "Expires in " +
+                Math.floor(seconds / 60) +
+                ":" +
+                String(seconds % 60).padStart(2, "0")
+              : "Preview expired"}
           </span>
         )}
       </div>
@@ -41,10 +49,12 @@ export function PreviewCard({
         <Clock3 size={19} />
         Estimated delivery in {cart.eta_minutes} min
       </div>
-      <div className="row">
-        <Banknote size={19} />
-        Cash on delivery
-      </div>
+      {showPayment && (
+        <div className="row">
+          <Banknote size={19} />
+          Cash on delivery
+        </div>
+      )}
       <div className="row between billHeading">
         <h3>Your items</h3>
         <button className="textlink" disabled={locked} onClick={editCart}>
@@ -52,7 +62,8 @@ export function PreviewCard({
         </button>
       </div>
       {cart.items.map((i) => (
-        <div className="row between" key={i.dish_id}>
+        <div className="row billItem" key={i.dish_id}>
+          <Photo name={imageFor("", i.name)} />
           <div>
             <strong>
               {i.quantity} × {i.name}
@@ -66,6 +77,6 @@ export function PreviewCard({
         <h2>Total</h2>
         <h2>₹{cart.total}</h2>
       </div>
-    </div>
+    </Card>
   );
 }

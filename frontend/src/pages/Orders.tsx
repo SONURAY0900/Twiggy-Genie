@@ -22,6 +22,14 @@ export function Orders() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [current]);
+  const entries = data?.slice(0, pageSize) ?? [];
+  const groups = [
+    {
+      label: "Active orders",
+      rows: entries.filter((o) => !terminal(o.status)),
+    },
+    { label: "Past orders", rows: entries.filter((o) => terminal(o.status)) },
+  ];
   return (
     <section className="orderPage stack">
       <div className="row between">
@@ -46,43 +54,57 @@ export function Orders() {
               </Link>
             </div>
           )}
-          {data.slice(0, pageSize).map((order) => (
-            <article className="receipt historyEntry" key={order.order_id}>
-              <div className="wrap between">
-                <span
-                  className={
-                    "historyStatus " +
-                    (terminal(order.status) ? "" : "inTransit")
-                  }
-                >
-                  {human(order.status)}
-                </span>
-                <small>{date(order.placed_at)}</small>
-              </div>
-              <div className="row between">
-                <h2>
-                  {order.restaurant_name ||
-                    "Order #" + order.order_id.slice(0, 8)}
-                </h2>
-                <h3>₹{order.total}</h3>
-              </div>
-              <p className="muted">
-                #{order.order_id.slice(0, 8)} · {order.item_count}{" "}
-                {order.item_count === 1 ? "item" : "items"}
-              </p>
-              <div className="wrap between billHeading">
-                <Link
-                  className="textlink row"
-                  to={"/orders/" + order.order_id}
-                  state={{ page: current }}
-                >
-                  {terminal(order.status) ? "View receipt" : "Track order"}
-                  <ChevronRight size={16} />
-                </Link>
-                <ReorderButton order={order} />{" "}
-              </div>
-            </article>
-          ))}
+          {groups
+            .filter((g) => g.rows.length)
+            .map((group) => (
+              <section key={group.label} className="stack">
+                <h2>{group.label}</h2>
+                <div className="historyGrid">
+                  {group.rows.map((order) => (
+                    <article
+                      className="receipt historyEntry"
+                      key={order.order_id}
+                    >
+                      <div className="wrap between">
+                        <span
+                          className={
+                            "historyStatus " +
+                            (terminal(order.status) ? "" : "inTransit")
+                          }
+                        >
+                          {human(order.status)}
+                        </span>
+                        <small>{date(order.placed_at)}</small>
+                      </div>
+                      <div className="row between">
+                        <h3>
+                          {order.restaurant_name ||
+                            "Order #" + order.order_id.slice(0, 8)}
+                        </h3>
+                        <h3>₹{order.total}</h3>
+                      </div>
+                      <p className="muted">
+                        #{order.order_id.slice(0, 8)} · {order.item_count}{" "}
+                        {order.item_count === 1 ? "item" : "items"}
+                      </p>
+                      <div className="wrap between billHeading">
+                        <Link
+                          className="textlink row"
+                          to={"/orders/" + order.order_id}
+                          state={{ page: current }}
+                        >
+                          {terminal(order.status)
+                            ? "View receipt"
+                            : "Track order"}
+                          <ChevronRight size={16} />
+                        </Link>
+                        <ReorderButton order={order} />{" "}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ))}
           <div className="wrap between">
             {current > 1 && (
               <button

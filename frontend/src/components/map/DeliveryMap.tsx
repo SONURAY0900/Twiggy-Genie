@@ -67,7 +67,7 @@ export function DeliveryMap({ order, now }: { order: Details; now: number }) {
         />
         <Polyline
           positions={[restaurant, home]}
-          pathOptions={{ color: "#bc3b0a", weight: 4, dashArray: "7 8" }}
+          pathOptions={{ color: "var(--accent)", weight: 4, dashArray: "7 8" }}
         />
         <Marker
           position={restaurant}
