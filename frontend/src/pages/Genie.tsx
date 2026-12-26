@@ -1,16 +1,14 @@
+import { Nearby } from "@/components/genie/Nearby";
+import { Photo } from "@/components/food/Photo";
 import { useRef, useState } from "react";
 import {
   ArrowUp,
   Volume2,
   VolumeX,
-  Flame,
   Leaf,
   LoaderCircle,
   Plus,
   SlidersHorizontal,
-  MessageSquareText,
-  Utensils,
-  WalletMinimal,
 } from "lucide-react";
 import { diets } from "@/api/profile";
 import { useProfile } from "@/hooks/useProfile";
@@ -24,22 +22,22 @@ import { ResultsState } from "@/components/food/ResultsState";
 import "@/components/chat/chat.css";
 const prompts = [
   {
-    icon: Flame,
+    photo: "kadai",
     label: "Something spicy",
     text: "Order something spicy under ₹300",
   },
   {
-    icon: WalletMinimal,
+    photo: "idli",
     label: "Under ₹200",
     text: "Show me meals under ₹200",
   },
   {
-    icon: Utensils,
+    photo: "vadapav",
     label: "Quick bites",
     text: "Find a quick bite within 30 minutes",
   },
   {
-    icon: MessageSquareText,
+    photo: "thali",
     label: "Surprise me",
     text: "Pick a surprise dish that fits my preferences and add it to my cart",
   },
@@ -96,151 +94,165 @@ export function Genie({
     } else field.current?.focus();
   }
   return (
-    <section className={active ? "conversation" : "welcome"}>
-      {active ? (
-        <>
-          <div className="row between threadTitle">
-            <div className="row">
-              <h1>Ask Genie</h1>
-            </div>
-            <button
-              className="pill"
-              disabled={locked}
-              onClick={() => {
-                type("");
-                mic.clear();
-                speaker.stop();
-                startOver();
-                field.current?.focus();
-              }}
-            >
-              <Plus size={16} />
-              New chat
-            </button>
-          </div>
-          <MessageList
-            turns={turns}
-            busy={busy}
-            locked={locked}
-            send={send}
-            preferences={preferences}
-            openCart={openCart}
-            retry={() => void retry()}
-          />
-        </>
-      ) : (
-        <>
-          <h1>Ask Genie</h1>
-          <p className="sub">
-            Search menus in {profile.city} by dish, budget or dietary
-            preference. Review the order before confirming.
-          </p>
-        </>
-      )}
-      {active && <ChatCart open={openCart} />}
-      <div className="composer">
-        {(mic.active ||
-          mic.notice ||
-          speaker.notice ||
-          value.length > 1500) && (
-          <div className="row between voiceNotice" role="status">
-            {mic.phase === "recording"
-              ? "Recording · Stop to review (60s max)"
-              : mic.phase === "requesting"
-                ? "Waiting for microphone…"
-                : mic.phase === "transcribing"
-                  ? "Transcribing…"
-                  : value.length > 1500
-                    ? "Shorten your message to 1,500 characters."
-                    : mic.notice || speaker.notice}
-            {mic.active && (
-              <button className="textlink" onClick={mic.cancel}>
-                Cancel
+    <div className="genieLayout">
+      <section className={active ? "conversation" : "welcome"}>
+        {active ? (
+          <>
+            <div className="row between threadTitle">
+              <div className="row">
+                <div>
+                  <h1>Ask Genie</h1>
+                  <small className="muted">
+                    {profile.city} · {diets[profile.diet]}
+                  </small>
+                </div>
+              </div>
+              <button
+                className="pill"
+                disabled={locked}
+                onClick={() => {
+                  type("");
+                  mic.clear();
+                  speaker.stop();
+                  startOver();
+                  field.current?.focus();
+                }}
+              >
+                <Plus size={16} />
+                New chat
               </button>
-            )}
+            </div>
+            <MessageList
+              turns={turns}
+              busy={busy}
+              locked={locked}
+              send={send}
+              preferences={preferences}
+              openCart={openCart}
+              retry={() => void retry()}
+            />
+          </>
+        ) : (
+          <>
+            <div className="intro">
+              <strong>Ask Genie</strong>
+              <h1>What would you like to eat?</h1>
+              <p className="sub">
+                Find a dish in {profile.city}, set a budget or ask for a faster
+                delivery.
+              </p>
+            </div>
+          </>
+        )}
+        {active && <ChatCart open={openCart} />}
+        <div className="composer">
+          {(mic.active ||
+            mic.notice ||
+            speaker.notice ||
+            value.length > 1500) && (
+            <div className="row between voiceNotice" role="status">
+              {mic.phase === "recording"
+                ? "Recording · Stop or release to review (60s max)"
+                : mic.phase === "requesting"
+                  ? "Waiting for microphone…"
+                  : mic.phase === "transcribing"
+                    ? "Transcribing…"
+                    : value.length > 1500
+                      ? "Shorten your message to 1,500 characters."
+                      : mic.notice || speaker.notice}
+              {mic.active && (
+                <button className="textlink" onClick={mic.cancel}>
+                  Cancel
+                </button>
+              )}
+            </div>
+          )}
+          <textarea
+            aria-label="Message Genie"
+            ref={field}
+            value={value}
+            maxLength={1500}
+            placeholder={
+              active
+                ? "Type or hold the mic to talk…"
+                : "Type a request or hold the mic to talk…"
+            }
+            readOnly={mic.active}
+            onChange={(e) => {
+              mic.clear();
+              type(e.target.value);
+            }}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault();
+                submit();
+              }
+            }}
+          />
+          <div className="row between">
+            <button className="row preference" onClick={preferences}>
+              <SlidersHorizontal size={16} />
+              {profile.diet === "veg" && <Leaf size={15} />}{" "}
+              {diets[profile.diet]} · ₹{profile.budget}
+              {profile.allergens.length > 0
+                ? " · " + profile.allergens.length + " excluded"
+                : ""}
+            </button>
+            <div className="row voiceActions">
+              <button
+                className="voiceControl"
+                aria-pressed={speaker.enabled}
+                aria-label="Read replies aloud"
+                title={speaker.enabled ? "Mute replies" : "Read replies aloud"}
+                onClick={speaker.toggle}
+              >
+                {speaker.enabled ? (
+                  <Volume2 size={19} />
+                ) : (
+                  <VolumeX size={19} />
+                )}
+              </button>
+              <VoiceButton mic={mic} disabled={chatLocked} />
+              <button
+                className="cta ask"
+                disabled={locked || value.length > 1500}
+                aria-label="Send message"
+                onClick={submit}
+              >
+                {busy ? (
+                  <LoaderCircle size={19} className="animate-spin" />
+                ) : (
+                  <ArrowUp size={20} />
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+        {!active && (
+          <div className="prompts">
+            {prompts.map(({ photo, label, text }) => (
+              <button
+                key={label}
+                disabled={mic.active}
+                className="pill"
+                onClick={() => {
+                  mic.clear();
+                  type(text);
+                  field.current?.focus();
+                }}
+              >
+                <Photo name={photo} priority />
+                {label}
+              </button>
+            ))}
           </div>
         )}
-        <textarea
-          aria-label="Message Genie"
-          ref={field}
-          value={value}
-          maxLength={1500}
-          placeholder={
-            active
-              ? "Ask Genie or change your order…"
-              : "Try “Something spicy under ₹300, delivered in 30 minutes”"
-          }
-          readOnly={mic.active}
-          onChange={(e) => {
-            mic.clear();
-            type(e.target.value);
-          }}
-          onKeyDown={(e) => {
-            if (
-              e.key === "Enter" &&
-              !e.shiftKey &&
-              !e.nativeEvent.isComposing
-            ) {
-              e.preventDefault();
-              submit();
-            }
-          }}
-        />
-        <div className="row between">
-          <button className="row preference" onClick={preferences}>
-            <SlidersHorizontal size={16} />
-            {profile.diet === "veg" && <Leaf size={15} />} {diets[profile.diet]}{" "}
-            · ₹{profile.budget}
-            {profile.allergens.length > 0
-              ? " · " + profile.allergens.length + " excluded"
-              : ""}
-          </button>
-          <div className="row voiceActions">
-            <button
-              className="voiceControl"
-              aria-pressed={speaker.enabled}
-              aria-label="Read replies aloud"
-              title={speaker.enabled ? "Mute replies" : "Read replies aloud"}
-              onClick={speaker.toggle}
-            >
-              {speaker.enabled ? <Volume2 size={19} /> : <VolumeX size={19} />}
-            </button>
-            <VoiceButton mic={mic} disabled={chatLocked} />
-            <button
-              className="cta ask"
-              disabled={locked || value.length > 1500}
-              aria-label="Send message"
-              onClick={submit}
-            >
-              {!active && <span>Ask Genie</span>}
-              {busy ? (
-                <LoaderCircle size={19} className="animate-spin" />
-              ) : (
-                <ArrowUp size={20} />
-              )}
-            </button>
-          </div>
-        </div>
-      </div>
-      {!active && (
-        <div className="wrap prompts">
-          {prompts.map(({ icon: Icon, label, text }) => (
-            <button
-              key={label}
-              disabled={mic.active}
-              className="pill"
-              onClick={() => {
-                mic.clear();
-                type(text);
-                field.current?.focus();
-              }}
-            >
-              <Icon size={16} />
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-    </section>
+      </section>
+      <Nearby />
+    </div>
   );
 }

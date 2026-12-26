@@ -21,6 +21,19 @@ test("real guest order through Groq, MCP, tracking and cancellation", async ({
   await page.getByRole("button", { name: "peanut", exact: true }).click();
   await page.getByText("Save preferences").click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("complementary", { name: "Nearby restaurants" })
+      .getByRole("link")
+      .first(),
+  ).toBeVisible();
+  await page.getByLabel("Dark theme").click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator(".nearbyList img").first()).toBeVisible();
+  await page.evaluate(async () => {
+    await Promise.all([...document.images].map((im) => im.decode()));
+  });
+  await page.screenshot({ path: "test-results/discover.jpg" });
   const sample = process.env.TWIGGY_VOICE_SAMPLE;
   const field = page.getByLabel("Message Genie");
   if (sample) {
@@ -43,13 +56,15 @@ test("real guest order through Groq, MCP, tracking and cancellation", async ({
       };
     }, readFileSync(sample).toString("base64"));
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.getByLabel("Record voice message").click();
+    await page.getByLabel("Record voice message").hover();
+    await page.mouse.down();
     await expect(page.locator("body")).toHaveAttribute(
       "data-sample-done",
       "true",
       { timeout: 15000 },
     );
-    await page.getByLabel("Stop and transcribe").click();
+    await expect(page.getByLabel("Stop and transcribe")).toBeVisible();
+    await page.mouse.up();
     await expect(field).toHaveValue(/dosa/i, { timeout: 40000 });
     await expect(page.getByText("Order preview", { exact: true })).toHaveCount(
       0,

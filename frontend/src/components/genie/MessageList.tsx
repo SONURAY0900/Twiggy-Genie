@@ -139,7 +139,9 @@ export function MessageList({
         return (
           <div key={i} className={"message " + t.role}>
             <div className="bubble">
-              {!!t.tools?.length && <ToolTrace tools={t.tools} />}
+              {t.role === "assistant" && (
+                <strong className="replyLabel">Genie</strong>
+              )}
               {t.suggestions ? (
                 <div className="choices">
                   <h3>{t.suggestions.restaurant}</h3>
@@ -199,6 +201,7 @@ export function MessageList({
                   <ArrowRight size={16} />
                 </Link>
               )}
+              {!!t.tools?.length && <ToolTrace tools={t.tools} />}
               {last && t.failed && (
                 <div role="alert" className="wrap mt-3">
                   <button className="textlink" onClick={retry}>

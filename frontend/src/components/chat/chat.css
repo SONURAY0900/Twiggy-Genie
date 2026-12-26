@@ -1,10 +1,14 @@
 .conversation,
 .welcome {
-  max-width: 800px;
-  margin: auto;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
 }
 .welcome {
-  padding: 48px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 24px 0;
 }
 .sub {
   margin: 12px 0 24px;
@@ -12,7 +16,11 @@
   color: var(--muted);
 }
 .prompts {
-  margin-top: 16px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  order: 1;
+  margin-bottom: 20px;
 }
 .conversation {
   height: calc(100dvh - 184px - env(safe-area-inset-bottom));
@@ -45,7 +53,7 @@
   font-size: 16px;
 }
 .user .bubble {
-  background: var(--soft);
+  background: var(--tint);
   padding: 12px 16px;
   border-radius: var(--card);
 }
@@ -116,6 +124,8 @@
   border: 1px solid var(--line);
   border-radius: var(--card);
   grid-row: 4;
+  order: 2;
+  background: var(--soft);
   min-width: 0;
 }
 .composer:focus-within {
@@ -123,7 +133,8 @@
 }
 .composer textarea {
   width: 100%;
-  resize: vertical;
+  resize: none;
+  background: transparent;
   min-height: 48px;
   max-height: 18vh;
   outline: none;
@@ -167,7 +178,7 @@
     width: 44px;
     padding: 0;
   }
-  .ask span,
+
   .preference svg + svg {
     display: none;
   }
@@ -179,9 +190,7 @@
   .bubble {
     font-size: 14px;
   }
-  .welcome {
-    padding: 24px 0;
-  }
+
   .threadTitle .pill {
     padding: 8px;
   }
@@ -195,16 +204,13 @@
 }
 @media (min-width: 960px) {
   .conversation {
-    height: calc(100dvh - 76px);
+    height: calc(100dvh - 112px);
   }
   .preference {
     font-size: 14px;
   }
   .threadTitle {
     padding-block: 8px;
-  }
-  .welcome {
-    padding: 80px 0;
   }
 }
 
@@ -233,5 +239,177 @@
   }
   .holdMic span {
     display: inline;
+  }
+}
+
+main.shell:has(.genieLayout) {
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+.genieLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  max-width: 1120px;
+  margin: auto;
+}
+.intro strong,
+.replyLabel {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.prompts .pill {
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  font-weight: 700;
+  text-align: left;
+  justify-content: start;
+  white-space: normal;
+  line-height: 1.25;
+}
+.prompts .photo {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--control);
+  flex: none;
+  object-fit: cover;
+}
+.threadTitle {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.message.assistant .bubble {
+  background: var(--soft);
+  border-radius: 4px 16px 16px;
+  padding: 12px 16px;
+}
+.message.user .bubble {
+  border-radius: 16px 4px 16px 16px;
+}
+.message:has(.approval) .bubble {
+  background: transparent;
+  padding: 0;
+}
+.trace summary {
+  font-size: 12px;
+}
+.trace[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.nearby {
+  min-width: 0;
+}
+.nearby p,
+.nearby small,
+.nearbyList .row {
+  font-size: 14px;
+  color: var(--muted);
+}
+.nearby p {
+  margin: 4px 0 16px;
+}
+.nearbyList {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 4px;
+}
+.nearbyList a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  min-width: 250px;
+  border-radius: var(--control);
+}
+.nearbyList a:hover strong {
+  text-decoration: underline;
+}
+.nearbyList small {
+  display: block;
+  margin: 4px 0;
+}
+.nearbyList .row span {
+  color: var(--green);
+  font-weight: 700;
+  gap: 4px;
+}
+.nearbyList .photo {
+  width: 88px;
+  height: 80px;
+  border-radius: var(--control);
+  object-fit: cover;
+  flex: none;
+}
+.nearby > .textlink {
+  margin-top: 12px;
+}
+@media (max-width: 959px) {
+  .conversation + .nearby {
+    display: none;
+  }
+}
+@media (min-width: 960px) {
+  main.shell:has(.genieLayout) {
+    padding-bottom: 0;
+  }
+  .genieLayout {
+    grid-template-columns: minmax(0, 1fr) 336px;
+    gap: 24px;
+    padding: 20px 0;
+    align-items: start;
+  }
+  .genieLayout > section,
+  .nearby {
+    border: 1px solid var(--line);
+    border-radius: var(--card);
+    padding: 20px 24px;
+  }
+  .genieLayout .welcome {
+    padding: 40px 32px;
+  }
+  .intro h1 {
+    font-size: 32px;
+  }
+  .prompts .photo {
+    width: 68px;
+    height: 56px;
+  }
+  .prompts .pill {
+    gap: 16px;
+    font-size: 16px;
+  }
+  .nearbyList {
+    flex-direction: column;
+    gap: 20px;
+  }
+  .nearbyList a {
+    min-width: 0;
+  }
+  .nearbyList a:first-child {
+    display: block;
+  }
+  .nearbyList a:first-child .photo {
+    width: 100%;
+    height: 136px;
+    margin-bottom: 12px;
+  }
+  .nearbyList a:first-child > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .nearbyList a:first-child small {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .composer {
+    padding: 16px;
+  }
+  .thread {
+    padding: 16px 4px;
+  }
+  .message.assistant:not(:has(.approval)) .bubble {
+    padding: 16px 20px;
   }
 }
