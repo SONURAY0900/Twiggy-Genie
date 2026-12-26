@@ -14,10 +14,12 @@ import {
 import { useProfile } from "@/hooks/useProfile";
 import { useSession } from "@/stores/session";
 import { DishCard } from "@/components/food/DishCard";
-import { CuisineArt } from "@/components/food/RestaurantCard";
+import { Photo, imageFor } from "@/components/food/Photo";
 import { ResultsState } from "@/components/food/ResultsState";
 import { Sheet } from "@/components/ui/Sheet";
 export function Restaurant() {
+  const [term, type] = useState("");
+  const [veg, toggle] = useState(false);
   const { id = "" } = useParams();
   const [params, setParams] = useSearchParams();
   const { profile } = useProfile();
@@ -29,6 +31,12 @@ export function Restaurant() {
     queryKey: ["menu", profile, id, query],
     queryFn: ({ signal }) => menu(id, query, signal),
   });
+  const dishes =
+    data?.dishes.filter(
+      (d) =>
+        (!veg || d.veg_type === "veg") &&
+        d.name.toLowerCase().includes(term.toLowerCase().trim()),
+    ) ?? [];
   const { data: cart, error: cartError } = useCart();
   const chatBusy = useSession((s) => s.busy);
   const [switchTo, ask] = useState<{ dish: MenuDish; version: number }>();
@@ -63,7 +71,7 @@ export function Restaurant() {
     edit.mutate({ dish: dish.id, quantity, add: !current });
   }
   return (
-    <section className="market">
+    <section className="market menuPage">
       <Link
         className="row textlink w-fit mb-5"
         to={{ pathname: "/", search: back.toString() }}
@@ -76,7 +84,7 @@ export function Restaurant() {
       ) : (
         <>
           <div className="menuHero">
-            <CuisineArt name={data.cuisine} />
+            <Photo name={imageFor(data.cuisine)} priority />
             <div>
               <h1>{data.name}</h1>
               <p>
@@ -91,7 +99,7 @@ export function Restaurant() {
           <div className="wrap between my-6">
             <h2>
               {query === "browse=true" ? "Full menu" : "Matching dishes"} (
-              {data.dishes.length})
+              {dishes.length})
             </h2>
             {filters !== "browse=true" && (
               <button
@@ -104,6 +112,22 @@ export function Restaurant() {
                 {params.has("full") ? "Show matches" : "View full menu"}
               </button>
             )}
+          </div>
+          <div className="row menuFilters">
+            <input
+              type="search"
+              aria-label="Search menu"
+              placeholder="Search this menu"
+              value={term}
+              onChange={(e) => type(e.target.value)}
+            />
+            <button
+              className="pill"
+              aria-pressed={veg}
+              onClick={() => toggle(!veg)}
+            >
+              Veg only
+            </button>
           </div>
           {cartError && (
             <ResultsState error={cartError} retry={() => void refreshCart()} />
@@ -123,16 +147,15 @@ export function Restaurant() {
               </button>
             </div>
           )}
-          {!data.dishes.length && (
-            <p>No dishes available for this selection.</p>
-          )}
-          <div className="listings">
-            {data.dishes.map((dish) => {
+          {!dishes.length && <p>No dishes available for this selection.</p>}
+          <div className="menuRows">
+            {dishes.map((dish, index) => {
               const quantity =
                 cart?.items.find((i) => i.dish_id === dish.id)?.quantity ?? 0;
               return (
                 <DishCard
                   key={dish.id}
+                  photo={imageFor(data.cuisine, dish.name, index)}
                   dish={dish}
                   quantity={quantity}
                   busy={busy}

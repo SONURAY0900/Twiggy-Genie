@@ -2,7 +2,7 @@ import { Stepper, Skeleton, Button } from "../ui/Controls";
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { ArrowRight, Clock3, ShoppingBag } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+
 import { changeCart } from "@/api/cart";
 import {
   refreshCart,
@@ -135,22 +135,9 @@ export function CartContents({
 }
 export function CartDrawer({ open }: { open: () => void }) {
   const { data: cart, error } = useCart();
-  const go = useNavigate();
-  const checkout = useLocation().pathname === "/checkout";
   const count = cart?.items.reduce((sum, i) => sum + i.quantity, 0) ?? 0;
   return (
     <>
-      <aside aria-label="Shopping cart" className="cartRail">
-        <h2 className="row">
-          <ShoppingBag size={22} />
-          Your cart
-        </h2>
-        <CartContents
-          browse={() => go("/")}
-          proceed={checkout ? open : () => go("/checkout")}
-          label={checkout ? "Open cart" : "Checkout"}
-        />
-      </aside>
       {(count > 0 || error) && (
         <button className="cartBar" onClick={open}>
           <ShoppingBag size={18} />

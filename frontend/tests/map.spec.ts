@@ -57,7 +57,9 @@ test("map search is submit-only, blocks unsupported pins and saves a valid addre
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.reload();
   await page.getByRole("button", { name: "Bengaluru" }).click();
-  await expect(page.getByText(/Near Park gate/)).toBeVisible();
+  await expect(
+    page.getByRole("dialog").getByText(/Near Park gate/),
+  ).toBeVisible();
   await page.getByText("Change address").click();
   await expect(page.getByLabel("Flat or building")).toHaveValue("4B");
   await expect(page.getByLabel("Landmark (optional)")).toHaveValue("Park gate");

@@ -72,7 +72,7 @@ function App() {
         <CartDrawer open={() => open("cart")} />
       </div>
       {panel === "cart" && (
-        <Sheet title="Your cart" close={() => open("")}>
+        <Sheet drawer title="Your cart" close={() => open("")}>
           <CartContents
             label="Checkout"
             proceed={() => {

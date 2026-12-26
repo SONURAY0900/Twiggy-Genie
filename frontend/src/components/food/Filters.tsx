@@ -1,30 +1,9 @@
 import { Chip } from "../ui/Controls";
-import { useEffect, useState } from "react";
-import { Search, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
-import { cuisines } from "./RestaurantCard";
+import { Photo, cuisines, imageFor } from "./Photo";
 export function Filters({ budget }: { budget: number }) {
   const [params, setParams] = useSearchParams();
-  const q = params.get("q") ?? "";
-  const [term, setTerm] = useState(q);
-  useEffect(() => setTerm(q), [q]);
-  useEffect(() => {
-    if (term === q) return;
-    const timer = setTimeout(
-      () =>
-        setParams(
-          (prev) => {
-            const next = new URLSearchParams(prev);
-            if (term) next.set("q", term);
-            else next.delete("q");
-            return next;
-          },
-          { replace: true },
-        ),
-      280,
-    );
-    return () => clearTimeout(timer);
-  }, [term, q, setParams]);
   function choose(key: string, value: string) {
     const next = new URLSearchParams(params);
     if (value && params.get(key) !== value) next.set(key, value);
@@ -33,35 +12,21 @@ export function Filters({ budget }: { budget: number }) {
   }
   return (
     <>
-      <div className="craving">
-        <h1>
-          What are you <em>craving?</em>
-        </h1>
-        <label className="row marketSearch">
-          <Search size={21} />
-          <input
-            type="search"
-            aria-label="Search"
-            placeholder="Search restaurants or dishes"
-            maxLength={100}
-            value={term}
-            onChange={(e) => setTerm(e.target.value)}
-          />
-        </label>
-      </div>
+      <h1>Browse by cuisine</h1>
       <div className="chips" role="group" aria-label="Cuisine">
         {["", ...cuisines].map((c) => (
           <button
             key={c}
-            className="pill"
+            className="cuisine"
             aria-pressed={(params.get("cuisine") ?? "") === c}
             onClick={() => choose("cuisine", c)}
           >
+            <Photo name={c ? imageFor(c) : "thali"} priority />
             {c || "All cuisines"}
           </button>
         ))}
       </div>
-      <div className="wrap refinements">
+      <div className="row refinements">
         {[
           ["veg", "true", "Veg only"],
           ["max_eta", "30", "Within 30 min"],
@@ -80,7 +45,6 @@ export function Filters({ budget }: { budget: number }) {
           <button
             className="row textlink"
             onClick={() => {
-              setTerm("");
               setParams({});
             }}
           >

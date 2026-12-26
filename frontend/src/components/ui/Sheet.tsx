@@ -1,6 +1,6 @@
 import { Dialog } from "radix-ui";
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 export function Sheet({
   title,
   children,
@@ -16,6 +16,7 @@ export function Sheet({
   wide?: boolean;
   dismissible?: boolean;
 }) {
+  const [opener] = useState(() => document.activeElement);
   return (
     <Dialog.Root
       open
@@ -26,6 +27,12 @@ export function Sheet({
       <Dialog.Portal>
         <Dialog.Overlay className="veil" />
         <Dialog.Content
+          onCloseAutoFocus={(event) => {
+            if (opener instanceof HTMLElement && opener.isConnected) {
+              event.preventDefault();
+              opener.focus();
+            }
+          }}
           aria-describedby={undefined}
           className={"sheet " + (drawer ? "drawer" : wide ? "wide" : "")}
         >

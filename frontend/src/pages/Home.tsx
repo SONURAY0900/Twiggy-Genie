@@ -1,3 +1,4 @@
+import { imageFor } from "@/components/food/Photo";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { restaurants, browseParams } from "@/api/restaurants";
@@ -28,10 +29,11 @@ export function Home({ preferences }: { preferences: () => void }) {
               ? b.rating - a.rating
               : b.matches - a.matches),
     );
+  const counts = new Map<string, number>();
   return (
     <section className="market">
       <Filters budget={profile.budget} />
-      <div className="wrap between mb-5">
+      <div className="wrap between resultsTitle">
         <h2>Restaurants in {profile.city}</h2>
         <button className="textlink" onClick={preferences}>
           {diets[profile.diet]} · Edit preferences
@@ -51,15 +53,27 @@ export function Home({ preferences }: { preferences: () => void }) {
         </div>
       ) : (
         <div className="listings">
-          {list.map((item) => (
-            <RestaurantCard
-              key={item.id}
-              item={item}
-              search={params.toString()}
-            />
-          ))}
+          {list.map((item, index) => {
+            const n = counts.get(item.cuisine) ?? 1;
+            counts.set(item.cuisine, n + 1);
+            return (
+              <RestaurantCard
+                key={item.id}
+                photo={imageFor(item.cuisine, "", n)}
+                priority={index < 4}
+                item={item}
+                search={params.toString()}
+              />
+            );
+          })}
         </div>
       )}
+      <footer className="credits">
+        Illustrative photography ·{" "}
+        <a href="https://github.com/SONURAY0900/Twiggy-Genie/blob/main/docs/IMAGE_CREDITS.md">
+          Photo credits
+        </a>
+      </footer>
     </section>
   );
 }

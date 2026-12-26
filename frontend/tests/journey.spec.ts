@@ -92,7 +92,8 @@ test("signup, delivery address, menu, checkout and tracking share one account", 
       .first()
       .getByRole("button")
       .click();
-    await page.getByRole("complementary").getByText("Checkout").click();
+    await page.getByRole("button", { name: "Cart, 1 items" }).click();
+    await page.getByRole("dialog").getByText("Checkout").click();
     await page.getByRole("button", { name: "Review order" }).click();
     await expect(page.getByText(/Park Avenue/).first()).toBeVisible();
     await page.getByRole("button", { name: /Place order/ }).click();

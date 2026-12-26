@@ -89,18 +89,42 @@ test("menu guardrails, quantity and restaurant replacement", async ({
   await expect(page.locator(".addDish:enabled")).toHaveCount(0);
 });
 
+test("filtered menu and keyboard cart drawer retain the chosen dish", async ({
+  page,
+}) => {
+  await page.goto("/restaurants/R001");
+  await page.getByLabel("Search menu").fill("Mysore");
+  await page.getByRole("button", { name: "Veg only" }).click();
+  await expect(page.locator(".dishCard").first()).toContainText("Mysore");
+  await expect(page.locator(".dishCard .nonveg")).toHaveCount(0);
+  await page.locator(".addDish:enabled").first().click();
+  const cart = page.getByRole("button", { name: "Cart, 1 items" });
+  await cart.press("Enter");
+  const drawer = page.getByRole("dialog", { name: "Your cart" });
+  await expect(drawer).toContainText("Mysore");
+  await page.keyboard.press("Shift+Tab");
+  await expect(drawer.locator(":focus")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(cart).toBeFocused();
+});
+
 test("cart panel syncs edits across desktop, mobile and reload", async ({
   page,
 }) => {
   await page.goto("/restaurants/R001");
   await page.locator(".addDish:enabled").first().click();
-  const cart = page.getByRole("complementary", { name: "Shopping cart" });
+  await page.getByRole("button", { name: "Cart, 1 items" }).click();
+  const cart = page.getByRole("dialog", { name: "Your cart" });
   await cart.getByRole("button", { name: /Add another/ }).click();
+  await expect(cart.getByText("2", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(
     page.getByRole("button", { name: "Cart, 2 items" }),
   ).toBeVisible();
   await page.goto("/");
+  await page.getByRole("button", { name: "Cart, 2 items" }).click();
   await expect(cart.getByText("2", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 360, height: 800 });
   await page.getByRole("button", { name: /2 items .*View cart/ }).click();
   const sheet = page.getByRole("dialog");
@@ -123,14 +147,19 @@ test("checkout invalidates a changed preview and places a single order", async (
     .getByRole("article", { name: "Mysore Masala Dosa", exact: true })
     .first();
   await dish.getByRole("button").click();
-  await page.getByRole("complementary").getByText("Checkout").click();
+  await page.getByRole("button", { name: "Cart, 1 items" }).click();
+  await page.getByRole("dialog").getByText("Checkout").click();
   const review = page.getByRole("button", { name: "Review order" });
   await review.click();
   await expect(page.getByRole("timer")).toContainText("Expires in");
+  await page.getByRole("button", { name: "Edit cart" }).click();
   await page.getByRole("button", { name: /Add another/ }).click();
+  await page.keyboard.press("Escape");
   await expect(page.getByText(/details changed/)).toBeVisible();
   await expect(page.getByRole("timer")).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit cart" }).click();
   await page.getByRole("button", { name: /Reduce cart/ }).click();
+  await page.keyboard.press("Escape");
   await review.click();
   await expect(page.getByText("Cash on delivery")).toBeVisible();
   await expect(page.getByRole("timer")).toBeVisible();

@@ -1,3 +1,4 @@
+import { SearchBar } from "./SearchBar";
 import { Link } from "react-router-dom";
 import { UserRound, ShoppingBag, Moon, Sun } from "lucide-react";
 import { Brand } from "../Brand";
@@ -17,9 +18,9 @@ export function Navbar({
       <div className="shell row top">
         <Brand />
         <LocationBar edit={() => open("profile")} />
-        <div className="spacer" />
+        <SearchBar />
         <BottomNav />
-        <div className="spacer" />
+
         <button
           aria-label="Dark theme"
           aria-pressed={dark}
