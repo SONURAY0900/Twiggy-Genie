@@ -2,8 +2,8 @@
   "name": "twiggy-genie-dev",
   "private": true,
   "scripts": {
-    "dev": "concurrently --kill-others --names api,web --prefix-colors cyan,magenta \"npm run dev:api\" \"npm run dev:web\"",
-    "dev:api": "cd backend && .venv\\Scripts\\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000",
+    "dev": "concurrently --kill-others --names api,web --prefix-colors cyan,magenta \"cd backend && .venv\\Scripts\\python.exe -m scripts.dev\" \"cd frontend && node node_modules/vite/bin/vite.js --host localhost --port 5173 --strictPort\"",
+    "dev:api": "cd backend && .venv\\Scripts\\python.exe -m scripts.dev",
     "dev:web": "npm --prefix frontend run dev -- --host localhost --port 5173 --strictPort"
   },
   "devDependencies": {

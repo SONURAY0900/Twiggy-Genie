@@ -9,6 +9,13 @@ export default defineConfig(({ mode }) => ({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
     strictPort: true,
+    warmup: {
+      clientFiles: [
+        "./src/main.tsx",
+        "./src/pages/Home.tsx",
+        "./src/pages/Login.tsx",
+      ],
+    },
     proxy: {
       "/api": {
         target:
