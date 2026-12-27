@@ -29,9 +29,10 @@ const Genie = lazy(() =>
 
 import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
-import { queryClient } from "./store/auth";
+import { queryClient, recoveryLink } from "./store/auth";
 import { useUI } from "./store/ui";
 import { ProtectedRoute } from "./components/layout/ProtectedRoute";
+const Recovery = lazy(() => import("./pages/Recovery"));
 const Login = lazy(() =>
   import("./pages/Login").then((m) => ({ default: m.Login })),
 );
@@ -134,13 +135,18 @@ function Root() {
               You're offline. Reconnect to continue.
             </div>
           )}
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
-            <Route element={<ProtectedRoute />}>
-              <Route path="*" element={<App />} />
-            </Route>
-          </Routes>
+          {recoveryLink ? (
+            <Recovery reset />
+          ) : (
+            <Routes>
+              <Route path="/forgot-password" element={<Recovery />} />
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Signup />} />
+              <Route element={<ProtectedRoute />}>
+                <Route path="*" element={<App />} />
+              </Route>
+            </Routes>
+          )}
         </Suspense>
       </BrowserRouter>
     </QueryClientProvider>

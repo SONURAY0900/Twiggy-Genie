@@ -77,7 +77,7 @@ const schema = (signup: boolean) =>
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const signup = mode === "signup";
   const { ready, id } = useAuth();
-  const { dark, toggle } = useUI();
+
   const [shown, show] = useState(false);
   const [verify, setVerify] = useState(false);
   const [slow, setSlow] = useState(false);
@@ -116,6 +116,105 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     }
   });
   return (
+    <AuthLayout>
+      {verify ? (
+        <div className="stack" role="status">
+          <MailCheck size={44} />
+          <h1>Check your email</h1>
+          <p>
+            Follow the confirmation link in your inbox, then sign in to Twiggy
+            Genie.
+          </p>
+          <Link className="cta" to="/login">
+            Back to sign in
+          </Link>
+        </div>
+      ) : (
+        <>
+          <h1>{signup ? "Create account" : "Sign in"}</h1>
+          <p>
+            {signup
+              ? "Set up your account to start ordering."
+              : "Use your email and password to sign in."}
+          </p>
+          {notice && <p role="status">{notice}</p>}
+          <form noValidate onSubmit={submit}>
+            {(Object.keys(fields) as Field[])
+              .filter((k) => signup || k === "email" || k === "password")
+              .map((k) => {
+                const { title, icon: Icon, type, hint, auto } = fields[k];
+                const password = k === "password";
+                return (
+                  <div key={k}>
+                    <label htmlFor={k}>{title}</label>
+                    <div className="accessField">
+                      <Icon size={18} aria-hidden="true" />
+                      <input
+                        {...register(k)}
+                        id={k}
+                        type={password && shown ? "text" : type}
+                        placeholder={
+                          password && signup ? "At least 6 characters" : hint
+                        }
+                        autoComplete={
+                          signup && password ? "new-password" : auto
+                        }
+                        aria-invalid={!!errors[k]}
+                        aria-describedby={errors[k] ? k + "-error" : undefined}
+                      />
+                      {password && (
+                        <button
+                          type="button"
+                          aria-label={shown ? "Hide password" : "Show password"}
+                          onClick={() => show(!shown)}
+                        >
+                          {shown ? <EyeOff size={18} /> : <Eye size={18} />}
+                        </button>
+                      )}
+                    </div>
+                    {errors[k] && (
+                      <small className="error" id={k + "-error"}>
+                        {errors[k].message}
+                      </small>
+                    )}
+                  </div>
+                );
+              })}
+            {!signup && (
+              <Link className="textlink justify-self-end" to="/forgot-password">
+                Forgot password?
+              </Link>
+            )}
+            {errors.root && (
+              <div role="alert" className="error">
+                {errors.root.message}
+              </div>
+            )}
+            {slow && <span role="status">The server is waking up…</span>}
+            <button className="cta" disabled={isSubmitting}>
+              {isSubmitting
+                ? "Please wait…"
+                : signup
+                  ? "Create account"
+                  : "Sign in"}
+              <ArrowRight size={18} />
+            </button>
+          </form>
+          <div className="switch">
+            {signup ? "Already have an account?" : "New to Twiggy Genie?"}{" "}
+            <Link to={signup ? "/login" : "/signup"}>
+              {signup ? "Sign in" : "Create account"}
+            </Link>
+          </div>
+        </>
+      )}
+    </AuthLayout>
+  );
+}
+
+export function AuthLayout({ children }: { children: React.ReactNode }) {
+  const { dark, toggle } = useUI();
+  return (
     <main className="access">
       <aside className="poster" aria-hidden="true">
         <img
@@ -139,100 +238,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             {dark ? <Sun size={19} /> : <Moon size={19} />}
           </button>
         </div>
-        <div className="accessBody">
-          {verify ? (
-            <div className="stack" role="status">
-              <MailCheck size={44} />
-              <h1>Check your email</h1>
-              <p>
-                Follow the confirmation link in your inbox, then sign in to
-                Twiggy Genie.
-              </p>
-              <Link className="cta" to="/login">
-                Back to sign in
-              </Link>
-            </div>
-          ) : (
-            <>
-              <h1>{signup ? "Create account" : "Sign in"}</h1>
-              <p>
-                {signup
-                  ? "Set up your account to start ordering."
-                  : "Use your email and password to sign in."}
-              </p>
-              {notice && <p role="status">{notice}</p>}
-              <form noValidate onSubmit={submit}>
-                {(Object.keys(fields) as Field[])
-                  .filter((k) => signup || k === "email" || k === "password")
-                  .map((k) => {
-                    const { title, icon: Icon, type, hint, auto } = fields[k];
-                    const password = k === "password";
-                    return (
-                      <div key={k}>
-                        <label htmlFor={k}>{title}</label>
-                        <div className="accessField">
-                          <Icon size={18} aria-hidden="true" />
-                          <input
-                            {...register(k)}
-                            id={k}
-                            type={password && shown ? "text" : type}
-                            placeholder={
-                              password && signup
-                                ? "At least 6 characters"
-                                : hint
-                            }
-                            autoComplete={
-                              signup && password ? "new-password" : auto
-                            }
-                            aria-invalid={!!errors[k]}
-                            aria-describedby={
-                              errors[k] ? k + "-error" : undefined
-                            }
-                          />
-                          {password && (
-                            <button
-                              type="button"
-                              aria-label={
-                                shown ? "Hide password" : "Show password"
-                              }
-                              onClick={() => show(!shown)}
-                            >
-                              {shown ? <EyeOff size={18} /> : <Eye size={18} />}
-                            </button>
-                          )}
-                        </div>
-                        {errors[k] && (
-                          <small className="error" id={k + "-error"}>
-                            {errors[k].message}
-                          </small>
-                        )}
-                      </div>
-                    );
-                  })}
-                {errors.root && (
-                  <div role="alert" className="error">
-                    {errors.root.message}
-                  </div>
-                )}
-                {slow && <span role="status">The server is waking up…</span>}
-                <button className="cta" disabled={isSubmitting}>
-                  {isSubmitting
-                    ? "Please wait…"
-                    : signup
-                      ? "Create account"
-                      : "Sign in"}
-                  <ArrowRight size={18} />
-                </button>
-              </form>
-              <div className="switch">
-                {signup ? "Already have an account?" : "New to Twiggy Genie?"}{" "}
-                <Link to={signup ? "/login" : "/signup"}>
-                  {signup ? "Sign in" : "Create account"}
-                </Link>
-              </div>
-            </>
-          )}
-        </div>
+        <div className="accessBody">{children}</div>
       </section>
     </main>
   );

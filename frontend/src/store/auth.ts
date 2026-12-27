@@ -5,13 +5,18 @@ import { QueryClient } from "@tanstack/react-query";
 const { VITE_SUPABASE_URL: url, VITE_SUPABASE_PUBLISHABLE_KEY: key } =
   import.meta.env;
 export const storageKey = "twiggy.auth";
+// A recovery link gets its own in-memory session, isolated from signed-in tabs.
+export const recoveryLink =
+  typeof window !== "undefined" &&
+  (location.pathname === "/reset-password" ||
+    new URLSearchParams(location.hash.slice(1)).get("type") === "recovery");
 export const auth =
   url && key
     ? createClient(url, key, {
         auth: {
-          storage: window.localStorage,
-          storageKey,
-          persistSession: true,
+          storage: recoveryLink ? undefined : window.localStorage,
+          storageKey: recoveryLink ? "twiggy.recovery" : storageKey,
+          persistSession: !recoveryLink,
           autoRefreshToken: true,
         },
       }).auth
@@ -41,8 +46,17 @@ function firstText(...values: unknown[]) {
   return "";
 }
 
+export const useRecovery = create<{ valid: boolean }>(() => ({ valid: false }));
 let signingOut = false;
-auth?.onAuthStateChange((_, session) => {
+auth?.onAuthStateChange((event, session) => {
+  if (recoveryLink) {
+    if (event === "PASSWORD_RECOVERY" || !session)
+      useRecovery.setState({
+        valid: event === "PASSWORD_RECOVERY" && !!session,
+      });
+    useAuth.setState({ ready: true });
+    return;
+  }
   // Explicit logout owns the redirect so the login notice is consumed only once.
   if (signingOut) return;
   const id = session?.user.id ?? "";

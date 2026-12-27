@@ -115,3 +115,59 @@ test("responsive auth and theme preference", async ({ page }) => {
   await page.screenshot({ path: "test-results/signup.png", fullPage: true });
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(360);
 });
+
+test("password recovery checks the email, recovery link, and matching passwords", async ({
+  page,
+}) => {
+  let requests = 0,
+    updates = 0;
+  await page.route("**/auth/v1/recover**", (route) => {
+    requests++;
+    expect(route.request().postDataJSON().email).toBe("reset@example.org");
+    expect(new URL(route.request().url()).searchParams.get("redirect_to")).toBe(
+      "http://127.0.0.1:5174/reset-password",
+    );
+    return route.fulfill({ json: {} });
+  });
+  await page.goto("/login");
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByRole("alert")).toContainText("valid email");
+  await page.getByLabel("Email", { exact: true }).fill("reset@example.org");
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  await expect(page.getByText("Check your email")).toBeVisible();
+  expect(requests).toBe(1);
+  await page.goto("/reset-password");
+  await expect(page.getByText("Reset link unavailable")).toBeVisible();
+  await expect(page.getByLabel("New password")).toHaveCount(0);
+  await page.goto("/login");
+  const user = { id: "reset-test", email: "reset@example.org" };
+  await page.route("**/auth/v1/user", (route) => {
+    if (route.request().method() === "PUT") {
+      updates++;
+      expect(route.request().postDataJSON().password).toBe("New-test-123");
+    }
+    return route.fulfill({ json: user });
+  });
+  await page.route("**/auth/v1/logout*", (r) => r.fulfill({ status: 204 }));
+  const token = Buffer.from(
+    JSON.stringify({ sub: user.id, exp: Math.floor(Date.now() / 1000) + 3600 }),
+  ).toString("base64url");
+  await page.goto(
+    "/reset-password#access_token=eyJhbGciOiJIUzI1NiJ9." +
+      token +
+      ".dGVzdA&refresh_token=test-only&token_type=bearer&expires_in=3600&type=recovery",
+  );
+  await page.getByLabel("New password").fill("New-test-123");
+  await page.getByLabel("Confirm password").fill("mismatch");
+  await page.getByRole("button", { name: "Update password" }).click();
+  await expect(page.getByRole("alert")).toContainText("Passwords must match");
+  expect(updates).toBe(0);
+  await page.getByLabel("Confirm password").fill("New-test-123");
+  await page.getByRole("button", { name: "Update password" }).click();
+  await expect(page.getByText(/Password updated/)).toBeVisible();
+  expect(updates).toBe(1);
+  expect(
+    await page.evaluate(() => localStorage.getItem("twiggy.auth")),
+  ).toBeNull();
+});

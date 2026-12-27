@@ -237,6 +237,10 @@ To reproduce, set `DATABASE_URL` in the backend shell to a disposable seeded loc
 
 Use `python -m scripts.evaluate --rerun 5` after a complete run to replace case 5, then run the scorer again.
 
+## Password reset
+
+In Supabase Authentication → URL Configuration, add `http://localhost:5173/reset-password` and the deployed frontend HTTPS URL ending in `/reset-password` to Redirect URLs. Include the exact origin you use locally. Select **Forgot password?** on the login page, open the emailed link, set a new password and sign in again.
+
 ## Supabase and Render verification
 
 Before the redesign, lint and build passed along with 79 backend, 8 frontend unit and 31 browser tests. After the redesign, Ruff, ESLint, the TypeScript production build, 79 pytest tests, 8 Vitest tests and 33 Playwright tests passed. The browser run included a synthetic recording through Whisper, live Groq, MCP, tracking and cancellation. The standalone Python client exercised all eight MCP tools over Streamable HTTP. These checks used disposable local PostgreSQL. A separate empty database migrated to head and retained 120 restaurants and 3,000 dishes after two seed passes.
