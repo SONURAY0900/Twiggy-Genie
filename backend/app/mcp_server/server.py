@@ -1,25 +1,29 @@
 """One stateless Streamable HTTP manager per FastAPI lifespan."""
 
+import logging
 import os
 from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
+import anyio
 from fastapi import HTTPException
 from fastapi.security import HTTPAuthorizationCredentials
-from mcp.server.fastmcp import FastMCP
-from mcp.server.transport_security import TransportSecuritySettings
+from sqlalchemy.exc import SQLAlchemyError
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 
 from app.api.auth import identity
 from app.api.mcp_tokens import PREFIX
-from app.mcp_server.runtime import principal, token_identity
-from app.mcp_server.tools import tools
+from app.core.db import engine
 
 
-@asynccontextmanager
-async def lifespan(app):
+def build_manager():
+    from mcp.server.fastmcp import FastMCP
+    from mcp.server.transport_security import TransportSecuritySettings
+
+    from app.mcp_server.tools import tools
+
     origins = [
         os.getenv("FRONTEND_URL", "http://localhost:5173"),
         os.getenv("BACKEND_URL", "http://localhost:8000"),
@@ -46,9 +50,41 @@ async def lifespan(app):
     for tool in tools:
         server.add_tool(tool, structured_output=True)
     server.streamable_http_app()
-    app.state.manager = server.session_manager
-    async with server.session_manager.run():
-        yield
+    return server.session_manager
+
+
+def warm_database():
+    try:
+        with engine().connect():
+            pass
+    except (SQLAlchemyError, RuntimeError, ImportError, ValueError):
+        logging.getLogger(__name__).warning(
+            "Database warmup failed. Requests will retry."
+        )
+
+
+@asynccontextmanager
+async def lifespan(app):
+    # Keep the session manager in one task for its entire lifetime. REST requests
+    # can proceed as soon as FastAPI is ready, even on a cold SDK import.
+    ready = app.state.mcp_ready = anyio.Event()
+    stop = anyio.Event()
+
+    async def serve_mcp():
+        manager = await run_in_threadpool(build_manager)
+        async with manager.run():
+            app.state.manager = manager
+            ready.set()
+            await stop.wait()
+
+    async with anyio.create_task_group() as tasks:
+        if os.getenv("TWIGGY_WARM_DB") == "1":
+            tasks.start_soon(run_in_threadpool, warm_database)
+        tasks.start_soon(serve_mcp)
+        try:
+            yield
+        finally:
+            stop.set()
 
 
 class Endpoint:
@@ -64,6 +100,9 @@ class Endpoint:
                 or token.strip() != token
             ):
                 raise HTTPException(401, "Bearer token required")
+            await scope["app"].state.mcp_ready.wait()
+            from app.mcp_server.runtime import principal, token_identity
+
             if token.startswith(PREFIX):
                 subject = await run_in_threadpool(token_identity, token)
             else:

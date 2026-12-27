@@ -11,8 +11,6 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, model_validator
 from sse_starlette.sse import EventSourceResponse
 from starlette.concurrency import run_in_threadpool
 
-from app.agent.client import commerce
-from app.agent.graph import turn
 from app.agent.memory import begin_turn, finish_turn, history, thread_history
 from app.api.auth import User, profile_for
 from app.core.db import DB, transaction
@@ -68,6 +66,10 @@ def confirm(body: ChatConfirmation, request: Request, uid: User, db: DB):
 
 
 def run_turn(request, uid, db, thread_id, message, modern, approval=None):
+    # This sync route runs in the worker pool. Only chat needs the AI stack.
+    from app.agent.client import commerce
+    from app.agent.graph import turn
+
     profile = profile_for(db, uid)
     cid, lease, memo = begin_turn(
         db, uid, thread_id, message, approval=approval, create=modern and not approval
