@@ -386,3 +386,27 @@ test("explore every city and open a remote dish without moving delivery", async 
   await expect(venues).toBeVisible();
   await expect(page.getByRole("button", { name: "Bengaluru" })).toBeVisible();
 });
+
+test("a temporary database outage retries the cart read once", async ({
+  page,
+}) => {
+  let reads = 0;
+  await page.route("**/api/cart", async (route) => {
+    reads++;
+    if (reads === 1)
+      return route.fulfill({
+        status: 503,
+        json: {
+          code: "database_unavailable",
+          message: "Database temporarily unavailable.",
+        },
+      });
+    await route.continue();
+  });
+  const recovered = page.waitForResponse(
+    (r) => r.url().endsWith("/api/cart") && r.ok(),
+  );
+  await page.goto("/");
+  await recovered;
+  expect(reads).toBe(2);
+});

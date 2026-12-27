@@ -3,6 +3,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.exc import OperationalError, TimeoutError as PoolTimeout
 from starlette.routing import Route
 
 from app.api import (
@@ -49,6 +50,30 @@ app.add_middleware(
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+
+@app.exception_handler(OperationalError)
+@app.exception_handler(PoolTimeout)
+async def database_unavailable(request, exc):
+    # Leave unrelated query failures (such as deadlocks) to normal error reporting.
+    if isinstance(exc, OperationalError) and not exc.connection_invalidated:
+        state = getattr(exc.orig, "sqlstate", None)
+        if exc.statement is not None and not (state or "").startswith("08"):
+            raise exc
+    # A lost commit acknowledgement does not mean that a write rolled back.
+    reading = request.method == "GET"
+    return JSONResponse(
+        status_code=503,
+        headers={"Retry-After": "1"} if reading else {},
+        content={
+            "code": "database_unavailable",
+            "message": (
+                "Database temporarily unavailable. Please retry in a moment."
+                if reading
+                else "Database connection lost. Refresh to check whether your changes were saved before trying again."
+            ),
+        },
+    )
 
 
 @app.exception_handler(RequestValidationError)

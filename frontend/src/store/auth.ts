@@ -23,7 +23,13 @@ export const auth =
     : null;
 export const queryClient = new QueryClient({
   defaultOptions: {
-    queries: { retry: false, staleTime: 30_000, refetchOnWindowFocus: false },
+    queries: {
+      retry: (count, error) =>
+        count === 0 && "code" in error && error.code === "database_unavailable",
+      retryDelay: 1000,
+      staleTime: 30_000,
+      refetchOnWindowFocus: false,
+    },
   },
 });
 export const useAuth = create<{

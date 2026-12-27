@@ -22,7 +22,14 @@ def build_engine():
         paths = os.environ.get("PATH", "").split(os.pathsep)
         if (native / "libpq.dll").is_file() and str(native) not in paths:
             os.environ["PATH"] = os.pathsep.join([*paths, str(native)])
-    return create_engine(db, pool_pre_ping=True, connect_args={"connect_timeout": 10})
+    # libpq applies its timeout separately to each resolved pooler address.
+    return create_engine(
+        db,
+        pool_pre_ping=True,
+        pool_recycle=300,
+        pool_timeout=5,
+        connect_args={"connect_timeout": 3},
+    )
 
 
 if __name__ == "__main__":

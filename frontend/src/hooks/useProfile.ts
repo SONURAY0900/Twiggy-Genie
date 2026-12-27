@@ -36,11 +36,13 @@ export function useProfile() {
     queryKey: key,
     queryFn: ({ signal }) => loadProfile(id, signal),
     retry: (count, error) =>
-      import.meta.env.DEV &&
-      count < 2 &&
-      (error instanceof TypeError ||
-        (error instanceof ApiError &&
-          [500, 502, 503, 504].includes(error.status))),
+      error instanceof ApiError && error.code === "database_unavailable"
+        ? count === 0
+        : import.meta.env.DEV &&
+          count < 2 &&
+          (error instanceof TypeError ||
+            (error instanceof ApiError &&
+              [500, 502, 503, 504].includes(error.status))),
     retryDelay: (attempt) => 400 * (attempt + 1),
     enabled: !!id,
   });
