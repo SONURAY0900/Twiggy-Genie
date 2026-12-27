@@ -1,9 +1,10 @@
 # Food photography
 
-These photographs illustrate dishes and cuisines. They do not depict specific partner restaurants. Each linked Wikimedia Commons original was resized, cropped to 4:3 and converted to WebP. Each adaptation retains its listed licence. Circular thumbnails use the same files.
+These photographs illustrate dishes and cuisines. They do not depict specific partner restaurants. The menu images were resized, cropped to 4:3 and converted to WebP. The login and signup photograph was resized to two widths and converted to WebP with its original aspect ratio. Each adaptation retains its listed licence. Circular thumbnails use the same files.
 
 | Local file | Original | Photographer or credited author | Licence |
 |---|---|---|---|
+| [pav-1440.webp](../frontend/public/pav-1440.webp), [pav-2560.webp](../frontend/public/pav-2560.webp) | [Bhaji pav](https://commons.wikimedia.org/wiki/File:Bhaji_pav.jpg) | BHAAGIi | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | [thali.webp](../frontend/public/food/thali.webp) | [Thali](https://commons.wikimedia.org/wiki/File:Vegetarian_Curry.jpeg) | GracinhaMarco Abundo | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | [idli.webp](../frontend/public/food/idli.webp) | [Idli](https://commons.wikimedia.org/wiki/File:Idli_Sambar.JPG) | Soumya dey at English Wikipedia | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | [brownie.webp](../frontend/public/food/brownie.webp) | [Chocolate brownie](https://commons.wikimedia.org/wiki/File:Chocolatebrownie.JPG) | Ɱ | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |

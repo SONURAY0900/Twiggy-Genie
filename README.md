@@ -2,11 +2,11 @@
 
 Twiggy Genie is a React food ordering demo. Ask Genie for a meal in natural language or browse nearby menus, review your cart and track a simulated order. The LangGraph agent uses Groq and eight authenticated MCP tools. [Render deployment](docs/RENDER.md) is pending approval. See [the design](ARCHITECTURE.md).
 
-The redesigned interface uses shared light and dark tokens, route-level loading and 48 local [licensed photographs](docs/IMAGE_CREDITS.md). Images illustrate cuisines and dishes. Prices, availability and dietary warnings come from the API.
+The redesigned interface uses shared light and dark tokens, route-level loading and 49 local [licensed photographs](docs/IMAGE_CREDITS.md). Images illustrate cuisines and dishes. Prices, availability and dietary warnings come from the API.
 
 ![Twiggy Genie desktop home](docs/screenshots/home-1440.jpg)
 
-[Sign in](docs/screenshots/login.png) · [Create account](docs/screenshots/signup.png) · [View Home on mobile](docs/screenshots/home-390.jpg) · [Desktop menu](docs/screenshots/menu-1440.jpg) · [Mobile menu](docs/screenshots/menu-360.jpg)
+[Sign in](docs/screenshots/login.png) · [Desktop signup](docs/screenshots/signup-desktop.jpg) · [Mobile signup](docs/screenshots/signup.png) · [View Home on mobile](docs/screenshots/home-390.jpg) · [Desktop menu](docs/screenshots/menu-1440.jpg) · [Mobile menu](docs/screenshots/menu-360.jpg)
 
 [Browse dishes on desktop](docs/screenshots/dishes-1440.jpg) · [Browse dishes on mobile](docs/screenshots/dishes-360.jpg)
 

@@ -118,7 +118,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   return (
     <main className="access">
       <aside className="poster" aria-hidden="true">
-        <img src="/food/pavbhaji.webp" alt="" width="640" height="480" />
+        <img
+          src="/pav-1440.webp"
+          srcSet="/pav-1440.webp 1440w, /pav-2560.webp 2560w"
+          sizes="max(50vw, 125vh)"
+          width="2560"
+          height="2060"
+          loading="lazy"
+          alt=""
+        />
       </aside>
       <section className="entry">
         <div className="row between">

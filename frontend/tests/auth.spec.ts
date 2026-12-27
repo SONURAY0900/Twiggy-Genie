@@ -90,8 +90,25 @@ test("responsive auth and theme preference", async ({ page }) => {
   await page.goto("/login");
   await page.getByRole("heading", { name: "Sign in" }).waitFor();
   await page.evaluate(() => document.fonts.ready);
+  await page
+    .locator(".poster img")
+    .evaluate((img: HTMLImageElement) => img.decode());
   await page.screenshot({ path: "test-results/login.png" });
   await page.getByLabel("Use dark theme").click();
+  await page.setViewportSize({ width: 1917, height: 1022 });
+  await page.goto("/signup");
+  await page.getByLabel("Use light theme").waitFor();
+  const photo = page.locator(".poster img");
+  await photo.evaluate((img: HTMLImageElement) => img.decode());
+  expect(
+    await photo.evaluate(
+      (img: HTMLImageElement) => new URL(img.currentSrc).pathname,
+    ),
+  ).toMatch(/^\/pav-(1440|2560)\.webp$/);
+  await page.screenshot({
+    path: "test-results/signup-desktop.jpg",
+    quality: 94,
+  });
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/signup");
   await page.getByLabel("Use light theme").waitFor();
