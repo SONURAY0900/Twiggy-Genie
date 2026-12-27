@@ -1,3 +1,4 @@
+import { AccountSummary } from "./profile/AccountSummary";
 import { refreshCart } from "@/hooks/useCart";
 import { lazy, Suspense, useState } from "react";
 import { useAddress } from "@/hooks/useAddress";
@@ -5,14 +6,13 @@ import { startOver, useSession } from "@/stores/session";
 import { Sheet } from "./ui/Sheet";
 import { problem } from "@/api/client";
 import { diets, saveProfile, type Profile } from "@/api/profile";
-import { useAuth, signOut, queryClient } from "@/store/auth";
+import { signOut, queryClient } from "@/store/auth";
 import { useProfile } from "@/hooks/useProfile";
 const AddressPicker = lazy(() =>
   import("./map/AddressPicker").then((m) => ({ default: m.AddressPicker })),
 );
 export function Account({ close }: { close: () => void }) {
   const { profile, key } = useProfile();
-  const email = useAuth((s) => s.email);
   const [p, set] = useState(profile);
   const [busy, wait] = useState(false);
   const [error, report] = useState("");
@@ -60,7 +60,7 @@ export function Account({ close }: { close: () => void }) {
       title="Delivery & preferences"
     >
       <form className="stack" onSubmit={save}>
-        <p className="muted">{email}</p>
+        <AccountSummary />
 
         {editing ? (
           <Suspense fallback={<p role="status">Loading map…</p>}>

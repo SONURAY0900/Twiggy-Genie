@@ -34,6 +34,13 @@ function reset() {
   sessionStorage.removeItem("conversation");
   sessionStorage.removeItem("guest");
 }
+function firstText(...values: unknown[]) {
+  for (const value of values) {
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return "";
+}
+
 let signingOut = false;
 auth?.onAuthStateChange((_, session) => {
   // Explicit logout owns the redirect so the login notice is consumed only once.
@@ -49,8 +56,8 @@ auth?.onAuthStateChange((_, session) => {
   useAuth.setState({
     ready: true,
     id,
-    name: typeof meta?.name === "string" ? meta.name : "",
-    phone: typeof meta?.phone === "string" ? meta.phone : "",
+    name: firstText(meta?.name, meta?.full_name, meta?.display_name),
+    phone: firstText(meta?.phone, meta?.phone_number, session?.user.phone),
     email: session?.user.email ?? "",
   });
 });

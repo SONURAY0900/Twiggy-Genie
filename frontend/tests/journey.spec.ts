@@ -17,7 +17,11 @@ for (const width of [360, 1440]) {
       );
       test.setTimeout(60000);
       // Only the external identity provider is simulated. All /api routes use FastAPI.
-      const user = { id: randomUUID(), email: "journey@example.org" };
+      const user = {
+        id: randomUUID(),
+        email: "journey@example.org",
+        user_metadata: {},
+      };
       const encode = (data: unknown) =>
         Buffer.from(JSON.stringify(data)).toString("base64url");
       const token = [
@@ -36,6 +40,7 @@ for (const width of [360, 1440]) {
             account.email === user.email &&
             account.data?.name === "Journey Test" &&
             account.data.phone === "+919876543210";
+          if (registered) user.user_metadata = account.data;
           if (registered)
             return res.end(
               JSON.stringify({
@@ -91,6 +96,25 @@ for (const width of [360, 1440]) {
         await expect(finish).toBeEnabled();
         await finish.click();
         await expect(page.getByLabel("Search", { exact: true })).toBeVisible();
+        await page.getByRole("link", { name: "Account", exact: true }).click();
+        const details = page.getByRole("group", { name: "Account details" });
+        await expect(details).toContainText("Journey Test");
+        await expect(details).toContainText(user.email);
+        await expect(details).toContainText("+919876543210");
+        await page.reload();
+        await expect(page.getByLabel("Full name")).toHaveValue("Journey Test");
+        await expect(page.getByLabel("Sign-in email")).toHaveValue(user.email);
+        await expect(page.getByLabel("Contact phone")).toHaveValue(
+          "+919876543210",
+        );
+        await expect(page.getByText("Default", { exact: true })).toBeVisible();
+        await page.screenshot({
+          path: "test-results/account-" + width + ".jpg",
+          fullPage: true,
+        });
+        await page
+          .getByRole("link", { name: "Twiggy Genie", exact: true })
+          .click();
         await page.getByLabel("Search", { exact: true }).fill("Chaat Hub 1");
         await expect(page).toHaveURL(/q=Chaat/);
         await page.getByText("Chaat Hub 1", { exact: true }).click();

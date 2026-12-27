@@ -1,3 +1,4 @@
+import { AccountSummary } from "@/components/profile/AccountSummary";
 import { McpToken } from "@/components/profile/McpToken";
 import { AddressBook } from "@/components/profile/AddressBook";
 import { useState } from "react";
@@ -36,7 +37,8 @@ function Contact() {
     formState: { errors, isSubmitting, isDirty },
   } = useForm({
     resolver: zodResolver(contact),
-    defaultValues: { name, phone },
+    values: { name, phone },
+    resetOptions: { keepDirtyValues: true },
   });
   const save = handleSubmit(async (values) => {
     notify("");
@@ -115,6 +117,7 @@ export function Profile({ edit }: { edit: () => void }) {
           Sign out
         </button>
       </div>
+      <AccountSummary />
       <div className="profileGrid">
         <div className="stack">
           <Contact />

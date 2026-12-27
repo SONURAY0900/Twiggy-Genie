@@ -357,3 +357,30 @@ main.shell {
 .startupPreview .chips .skeleton {
   border-radius: 50%;
 }
+
+.accountSummary {
+  gap: 16px;
+  padding: 16px;
+  background: var(--soft);
+  border-radius: var(--card);
+  overflow-wrap: anywhere;
+}
+.accountSummary strong {
+  font-size: 20px;
+}
+.accountSummary p {
+  font-size: 14px;
+  color: var(--muted);
+}
+.accountInitials {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--tint);
+  color: var(--accent);
+  font-size: 20px;
+  font-weight: 700;
+}
