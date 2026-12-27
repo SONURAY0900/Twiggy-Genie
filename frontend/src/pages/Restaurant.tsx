@@ -14,7 +14,7 @@ import {
 import { useProfile } from "@/hooks/useProfile";
 import { useSession } from "@/stores/session";
 import { DishCard } from "@/components/food/DishCard";
-import { Photo, imageFor, menuRows } from "@/components/food/Photo";
+import { Photo, restaurantPhoto, menuRows } from "@/components/food/Photo";
 import { ResultsState } from "@/components/food/ResultsState";
 import { Sheet } from "@/components/ui/Sheet";
 export function Restaurant() {
@@ -44,7 +44,8 @@ export function Restaurant() {
     dishes.sort(
       (a, b) => Number(b.id === selected) - Number(a.id === selected),
     );
-  const rows = menuRows(data?.cuisine ?? "", dishes);
+  const cover = restaurantPhoto(id, data?.cuisine ?? "");
+  const rows = menuRows(data?.cuisine ?? "", dishes, cover);
   const { data: cart, error: cartError } = useCart();
   const chatBusy = useSession((s) => s.busy);
   const [switchTo, ask] = useState<{ dish: MenuDish; version: number }>();
@@ -94,7 +95,7 @@ export function Restaurant() {
       ) : (
         <>
           <div className="menuHero">
-            <Photo name={imageFor(data.cuisine)} priority />
+            <Photo large name={cover} priority />
             <div>
               <h1>{data.name}</h1>
               <p>

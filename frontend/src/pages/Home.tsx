@@ -1,4 +1,4 @@
-import { Photo, imageFor } from "@/components/food/Photo";
+import { Photo, restaurantPhoto, menuRows } from "@/components/food/Photo";
 import { Link, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -70,7 +70,6 @@ export function Home({ preferences }: { preferences: () => void }) {
     : list?.reduce((n, r) => n + r.matches, 0);
   const pages = Math.ceil((dishCount ?? 0) / pageSize);
   const issue = dishes ? food.error : error;
-  const counts = new Map<string, number>();
   return (
     <section className="market">
       <div className="wrap between cityBrowse">
@@ -131,47 +130,48 @@ export function Home({ preferences }: { preferences: () => void }) {
       ) : dishes ? (
         <>
           <div className="listings">
-            {food.data?.dishes.map((d, i) => {
-              const next = new URLSearchParams(params);
-              next.set("dish", d.id);
-              return (
-                <Link
-                  className="listing"
-                  key={d.id}
-                  to={{
-                    pathname: "/restaurants/" + d.restaurant_id,
-                    search: next.toString(),
-                  }}
-                >
-                  <div className="cover">
-                    <Photo
-                      name={imageFor(d.cuisine, d.name, i)}
-                      priority={i < 4}
-                    />
-                    {d.disabled_reason === "Restaurant closed" && (
-                      <span className="closed">Closed</span>
-                    )}
-                  </div>
-                  <div className="row between">
-                    <h3>{d.name}</h3>
-                    <strong>₹{d.price}</strong>
-                  </div>
-                  <div className="muted">
-                    {d.restaurant} · {d.city}
-                  </div>
-                  <div className="wrap">
-                    <span className={"kind " + d.veg_type}>
-                      {d.veg_type === "nonveg"
-                        ? "Non-veg"
-                        : d.veg_type === "veg"
-                          ? "Veg"
-                          : "Egg"}
-                    </span>
-                    <small>{d.disabled_reason ?? d.eta_minutes + " min"}</small>
-                  </div>
-                </Link>
-              );
-            })}
+            {menuRows("", food.data?.dishes ?? []).map(
+              ({ dish: d, photo }, i) => {
+                const next = new URLSearchParams(params);
+                next.set("dish", d.id);
+                return (
+                  <Link
+                    className="listing"
+                    key={d.id}
+                    to={{
+                      pathname: "/restaurants/" + d.restaurant_id,
+                      search: next.toString(),
+                    }}
+                  >
+                    <div className="cover">
+                      <Photo name={photo} large priority={i < 4} />
+                      {d.disabled_reason === "Restaurant closed" && (
+                        <span className="closed">Closed</span>
+                      )}
+                    </div>
+                    <div className="row between">
+                      <h3>{d.name}</h3>
+                      <strong>₹{d.price}</strong>
+                    </div>
+                    <div className="muted">
+                      {d.restaurant} · {d.city}
+                    </div>
+                    <div className="wrap">
+                      <span className={"kind " + d.veg_type}>
+                        {d.veg_type === "nonveg"
+                          ? "Non-veg"
+                          : d.veg_type === "veg"
+                            ? "Veg"
+                            : "Egg"}
+                      </span>
+                      <small>
+                        {d.disabled_reason ?? d.eta_minutes + " min"}
+                      </small>
+                    </div>
+                  </Link>
+                );
+              },
+            )}
           </div>
           {page > pages && (
             <button className="textlink" onClick={() => update("page", "")}>
@@ -212,12 +212,10 @@ export function Home({ preferences }: { preferences: () => void }) {
       ) : (
         <div className="listings">
           {list?.map((item, index) => {
-            const n = counts.get(item.cuisine) ?? 1;
-            counts.set(item.cuisine, n + 1);
             return (
               <RestaurantCard
                 key={item.id}
-                photo={imageFor(item.cuisine, "", n)}
+                photo={restaurantPhoto(item.id, item.cuisine)}
                 priority={index < 4}
                 item={item}
                 search={params.toString()}

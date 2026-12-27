@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Star } from "lucide-react";
 import { restaurants } from "@/api/restaurants";
 import { useProfile } from "@/hooks/useProfile";
-import { Photo, imageFor } from "../food/Photo";
+import { Photo, restaurantPhoto } from "../food/Photo";
 import { Skeleton } from "../ui/Controls";
 
 export function Nearby() {
@@ -35,9 +35,9 @@ export function Nearby() {
         ) : !picks.length ? (
           <p>No open menus match your profile.</p>
         ) : (
-          picks.map((r, i) => (
+          picks.map((r) => (
             <Link key={r.id} to={"/restaurants/" + r.id + "?" + query}>
-              <Photo priority name={imageFor(r.cuisine, "", i)} />
+              <Photo priority name={restaurantPhoto(r.id, r.cuisine)} />
               <div>
                 <strong>{r.name}</strong>
                 <small>

@@ -1,109 +1,55 @@
 import { useState } from "react";
-const gallery: Record<string, string[]> = {
-  "South Indian": ["masala", "idli", "medu", "upma", "dosa", "lemon", "vada"],
-  "North Indian": [
-    "paneer",
-    "thali",
-    "chole",
-    "dal",
-    "paratha",
-    "kadai",
-    "rogan",
-    "chana",
-  ],
-  Biryani: ["biryani", "hyderabadi", "kolkata", "pilaf"],
-  Chinese: ["noodles", "kungpao", "manchurian", "friedrice"],
-  "Street Food": [
-    "panipuri",
-    "pavbhaji",
-    "bhel",
-    "vadapav",
-    "roll",
-    "dabeli",
-    "chaat",
-  ],
-  Healthy: ["salad", "kachumber", "paneertikka", "khichdi", "tikka"],
-  Desserts: ["jamun", "brownie", "fruit", "rasmalai", "chikki"],
-  Seafood: ["crab", "shrimp", "fish", "prawn", "fishcurry"],
-};
-export const cuisines = Object.keys(gallery);
-const dishes: Record<string, string[]> = {
-  dosa: ["masala", "dosa"],
-  chettinad: ["chettinad"],
-  upma: ["upma"],
-  idli: ["idli"],
-  vada: ["medu", "vada"],
-  "lemon rice": ["lemon"],
-  manchurian: ["manchurian"],
-  "kung pao": ["kungpao"],
-  "chilli paneer": ["paneertikka"],
-  "fried rice": ["friedrice"],
-  noodles: ["noodles"],
-  "chicken biryani": ["hyderabadi", "biryani"],
-  "egg biryani": ["kolkata"],
-  "mutton biryani": ["biryani"],
-  biryani: ["pilaf"],
-  "pav bhaji": ["pavbhaji"],
-  "vada pav": ["vadapav"],
-  "pani puri": ["panipuri"],
-  dabeli: ["dabeli"],
-  bhel: ["bhel"],
-  roll: ["roll"],
-  chaat: ["chaat"],
-  "paneer tikka": ["paneertikka"],
-  khichdi: ["khichdi"],
-  "chicken bowl": ["tikka"],
-  salad: ["salad", "kachumber"],
-  rasmalai: ["rasmalai"],
-  custard: ["fruit"],
-  chikki: ["chikki"],
-  jamun: ["jamun"],
-  brownie: ["brownie"],
-  jeera: ["jeera"],
-  chole: ["chole"],
-  dal: ["dal"],
-  paratha: ["paratha"],
-  rogan: ["rogan"],
-  "butter chicken": ["butterchicken"],
-  "paneer butter": ["paneer"],
-  kadai: ["kadai"],
-  thali: ["thali"],
-  fish: ["fish", "fishcurry"],
-  crab: ["crab"],
-  prawn: ["prawn", "shrimp"],
-};
-export function imageFor(cuisine: string, dish = "", variant = 0) {
-  const key = Object.keys(dishes)
-    .filter((k) => dish.toLowerCase().includes(k))
-    .sort((a, b) => b.length - a.length)[0];
-  const choices = dishes[key] ?? gallery[cuisine] ?? [];
-  return choices[variant % choices.length];
+import catalogue from "./photos.json";
+
+const chips: Record<string, string> = catalogue.chips;
+const covers: Record<string, string> = catalogue.covers;
+const groups: Record<string, string> = catalogue.group;
+const photos: Record<string, string[]> = catalogue.photos;
+export const cuisines = Object.keys(chips);
+
+export function restaurantPhoto(id: string, cuisine: string) {
+  return covers[id] ?? chips[cuisine] ?? "thali";
 }
-// Move the next distinct dish forward when variants would share a photo.
-// Keep the relative order of variants, including their prices and availability.
-export function menuRows<T extends { name: string }>(
+
+function choices(name: string) {
+  // The supplied menu appends portion variants in parentheses.
+  const base = name.toLowerCase().split(" (")[0].trim();
+  return photos[groups[base]] ?? [];
+}
+
+export function imageFor(cuisine: string, name = "") {
+  return choices(name)[0] ?? chips[cuisine] ?? "thali";
+}
+
+// Preserve the API sort. For long single-dish searches, cycle through all
+// matching photographs before reusing the least recently displayed one.
+export function menuRows<T extends { name: string; id: string }>(
   cuisine: string,
   menu: T[],
+  cover = "",
 ) {
-  const rows = menu.map((dish, i) => ({
-    dish,
-    photo: imageFor(cuisine, dish.name, i),
-  }));
-  for (let i = 1; i < rows.length; i++) {
-    const previous = rows[i - 1].photo;
-    if (rows[i].photo !== previous) continue;
-    const next = rows.findIndex((row, j) => j > i && row.photo !== previous);
-    if (next !== -1) rows.splice(i, 0, ...rows.splice(next, 1));
-    else rows[i].photo = "";
-  }
-  return rows;
+  const last = new Map<string, number>();
+  return menu.map((dish, index) => {
+    const options = choices(dish.name).filter((photo) => photo !== cover);
+    const start = Number(dish.id.replace(/\D/g, "")) % options.length || 0;
+    const rotated = options.slice(start).concat(options.slice(0, start));
+    const photo = rotated.reduce(
+      (best, candidate) =>
+        (last.get(candidate) ?? -1) < (last.get(best) ?? -1) ? candidate : best,
+      rotated[0] ?? imageFor(cuisine, dish.name),
+    );
+    last.set(photo, index);
+    return { dish, photo };
+  });
 }
 export function Photo({
   name,
   priority = false,
+  large = false,
 }: {
   name: string;
   priority?: boolean;
+  large?: boolean;
 }) {
   const [failed, fail] = useState("");
   return !name || failed === name ? (
@@ -111,12 +57,20 @@ export function Photo({
   ) : (
     <img
       className="photo"
-      width="640"
-      height="480"
+      width="960"
+      height="720"
       loading={priority ? "eager" : "lazy"}
       decoding="async"
       alt=""
-      src={"/food/" + name + ".webp"}
+      src={"/food/small/" + name + ".webp"}
+      srcSet={
+        "/food/small/" + name + ".webp 480w, /food/" + name + ".webp 960w"
+      }
+      sizes={
+        large
+          ? "(min-width: 1280px) 300px, (min-width: 960px) 25vw, (min-width: 700px) 33vw, 50vw"
+          : "160px"
+      }
       onError={() => fail(name)}
     />
   );

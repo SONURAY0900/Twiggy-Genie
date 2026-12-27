@@ -19,7 +19,7 @@ export function RestaurantCard({
       to={{ pathname: "/restaurants/" + item.id, search }}
     >
       <div className="cover">
-        <Photo name={photo} priority={priority} />
+        <Photo large name={photo} priority={priority} />
         {!item.is_open && <span className="closed">Closed</span>}
       </div>
       <div className="row between">
