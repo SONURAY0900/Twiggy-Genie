@@ -721,3 +721,45 @@ test("voice plays WAV chunks in order and stops on mute", async ({ page }) => {
   await speaker.click();
   await expect(page.locator("body")).toHaveAttribute("data-paused", "2");
 });
+
+test("Home overlaps profile and menu reads and waits for profile authorization", async ({
+  page,
+}) => {
+  let finish!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  let requests = 0;
+  await page.route("**/api/profile", async (route) => {
+    await gate;
+    await route.fallback();
+  });
+  await page.route("**/api/restaurants?*", (r) => {
+    requests++;
+    return r.fulfill({
+      json: [
+        {
+          id: "R001",
+          city: "Bengaluru",
+          name: "Chaat Hub 1",
+          cuisine: "South Indian",
+          rating: 4.7,
+          min_price: 228,
+          is_open: true,
+          price_band: 2,
+          eta_minutes: 35,
+          matches: 25,
+        },
+      ],
+    });
+  });
+  try {
+    await page.goto("/");
+    await expect.poll(() => requests).toBe(1);
+    await expect(page.getByText("Chaat Hub 1")).toHaveCount(0);
+  } finally {
+    finish();
+  }
+  await expect(page.getByText("Chaat Hub 1")).toBeVisible();
+  expect(requests).toBe(1);
+});

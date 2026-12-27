@@ -45,7 +45,7 @@ Open the repository root in VS Code. After the one-time setup below, start both 
 npm run dev
 ```
 
-React and FastAPI reload when their files change. The launcher uses the backend virtual environment directly. Press Ctrl+C to stop both services and enter Y if Windows asks to terminate the batch job. If PowerShell blocks npm.ps1, use `npm.cmd run dev`. Stop any previous servers on ports 5173 and 8000 first.
+React and FastAPI reload when their files change. The launcher starts Vite and the backend virtual environment directly. A database connection opens in the background while the API starts. Home requests the catalogue alongside profile verification and renders results only after verification. The first Genie message may take longer because it loads the AI libraries on demand. Press Ctrl+C to stop both services and enter Y if Windows asks to terminate the batch job. If PowerShell blocks npm.ps1, use `npm.cmd run dev`. Stop any previous servers on ports 5173 and 8000 first.
 
 ### One-time setup for a fresh clone
 
@@ -57,6 +57,8 @@ npm.cmd --prefix frontend ci
 python -m venv backend\.venv
 backend\.venv\Scripts\python -m pip install -r backend\requirements.txt
 ```
+
+If port 8000 is occupied by another application, set both `$env:TWIGGY_DEV_PORT="8027"` and `$env:VITE_API_URL="http://127.0.0.1:8027"` in the current PowerShell session before starting.
 
 To start just one service, use `npm run dev:api` or `npm run dev:web` from the root.
 

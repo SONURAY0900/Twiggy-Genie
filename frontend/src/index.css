@@ -350,3 +350,10 @@ main.shell {
     scroll-behavior: auto !important;
   }
 }
+
+.startupPreview .skeleton {
+  min-height: 0;
+}
+.startupPreview .chips .skeleton {
+  border-radius: 50%;
+}

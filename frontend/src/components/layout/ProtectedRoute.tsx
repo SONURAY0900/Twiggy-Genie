@@ -1,3 +1,5 @@
+import { Brand } from "../Brand";
+import { Skeleton } from "../ui/Controls";
 import { useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth, signOut } from "@/store/auth";
@@ -14,12 +16,31 @@ export function Waiting() {
     return () => clearTimeout(timer);
   }, []);
   return (
-    <main
-      className="grid min-h-dvh place-content-center gap-4 text-center"
-      role="status"
-    >
-      <div className="skeleton motion-safe:animate-pulse" />
-      {slow ? "The server is waking up…" : "Loading Twiggy Genie…"}
+    <main className="shell py-5">
+      <div className="row between">
+        <Brand />
+        <p role="status" className="muted text-sm">
+          {slow ? "Still connecting to the server…" : "Loading…"}
+        </p>
+      </div>
+      <div aria-hidden="true" className="mt-8 startupPreview">
+        <Skeleton className="h-7 w-48 mb-5" />
+        <div className="chips">
+          {Array.from({ length: 9 }, (_, i) => (
+            <Skeleton key={i} className="size-20 shrink-0 rounded-full" />
+          ))}
+        </div>
+        <Skeleton className="my-6 h-12" />
+        <div className="listings">
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i}>
+              <Skeleton className="aspect-[4/3]" />
+              <Skeleton className="h-5 w-2/3 mt-3" />
+              <Skeleton className="h-4 w-1/2 mt-2" />
+            </div>
+          ))}
+        </div>
+      </div>
     </main>
   );
 }
