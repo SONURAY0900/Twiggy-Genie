@@ -25,7 +25,7 @@ services:
       - key: SUPABASE_PUBLISHABLE_KEY
         sync: false
       - key: FRONTEND_URL
-        value: https://twiggy-genie.onrender.com
+        value: https://twiggy-genie-7vkv.onrender.com
       - key: MCP_ALLOWED_ORIGINS
         value: http://localhost:6274,http://127.0.0.1:6274
     buildFilter:
@@ -44,7 +44,7 @@ services:
       - key: NODE_VERSION
         value: "24.22.0"
       - key: VITE_API_URL
-        value: https://twiggy-genie-api.onrender.com
+        value: https://twiggy-genie-api-fm46.onrender.com
       - key: VITE_SUPABASE_URL
         sync: false
       - key: VITE_SUPABASE_PUBLISHABLE_KEY
