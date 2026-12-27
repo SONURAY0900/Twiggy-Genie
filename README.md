@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Twiggy Genie is a React food ordering demo. Ask Genie for a meal in natural language or browse nearby menus, review your cart and track a simulated order. The LangGraph agent uses Groq and eight authenticated MCP tools. [Render deployment](docs/RENDER.md) is pending approval. See [the design](ARCHITECTURE.md).
+Twiggy Genie is a React food ordering demo. Ask Genie for a meal in natural language or browse nearby menus, review your cart and track a simulated order. The LangGraph agent uses Groq and eight authenticated MCP tools. [Open the live app](https://twiggy-genie-7vkv.onrender.com/) · [API reference](https://twiggy-genie-api-fm46.onrender.com/docs) · [Health check](https://twiggy-genie-api-fm46.onrender.com/health). See [the design](ARCHITECTURE.md).
 
 The redesigned interface uses shared light and dark tokens, route-level loading and 309 local [licensed photographs](docs/IMAGE_CREDITS.md). Images illustrate cuisines and dishes. Prices, availability and dietary warnings come from the API.
 
@@ -13,6 +13,12 @@ The redesigned interface uses shared light and dark tokens, route-level loading 
 [Checkout on desktop](docs/screenshots/checkout-1440.jpg) · [Checkout on mobile](docs/screenshots/checkout-360.jpg)
 
 [Live tracking](docs/screenshots/track-1440.jpg) · [Mobile tracking](docs/screenshots/track-360.jpg) · [Order history](docs/screenshots/orders-1440.jpg) · [Mobile history](docs/screenshots/orders-360.jpg). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+
+## Test login and evaluator access
+
+- **Web app** — [Create an account](https://twiggy-genie-7vkv.onrender.com/signup) using an email you control, confirm the email if prompted and [sign in](https://twiggy-genie-7vkv.onrender.com/login). There is no shared password. Choose Bengaluru for the walkthrough below.
+- **API and MCP** — No email or password is required for a fresh evaluation profile. Follow the [PowerShell example](#mcp-client-setup) to request a 24-hour bearer token. Connect your MCP client to `https://twiggy-genie-api-fm46.onrender.com/mcp` over Streamable HTTP. Use the token only for the API and MCP. It does not sign you into the browser.
+- **Feature status** — The live app supports catalogue browsing, Genie chat, voice controls, cart review, checkout and tracking. Orders, payment and rider movement are simulated. The [evaluation report](#phase-9-evaluation) records 34 of 40 tasks passed and explains the six unresolved cases. The free backend may take time to wake up on the first request.
 
 ## Try the app
 
@@ -105,16 +111,16 @@ Under **MCP access**, generate a token and copy it before closing the dialog. On
 
 ## MCP client setup
 
-For a registered account, use the token from **Account → MCP access** with the Inspector instructions below. For a separate evaluation account, start the backend with a seeded database and JWT_SECRET and run the following in PowerShell. Keep the returned token private.
+For a registered account, use the token from **Account → MCP access** with the Inspector instructions below. For a separate evaluation account, run the following in PowerShell. To test locally instead, start a seeded backend with JWT_SECRET and change `$base` to `http://127.0.0.1:8000`. Keep the returned token private.
 
 ```powershell
-$base = "http://127.0.0.1:8000"
+$base = "https://twiggy-genie-api-fm46.onrender.com"
 $profile = @{city="Bengaluru"; diet="veg"; allergens=@("peanut"); budget=500}
 $session = Invoke-RestMethod -Method Post -Uri "$base/api/eval/token" -ContentType "application/json" -Body ($profile | ConvertTo-Json)
 $session.token | Set-Clipboard
 ```
 
-In MCP Inspector select **Streamable HTTP**, enter `http://127.0.0.1:8000/mcp` and paste the token into the bearer token field. For a custom header use `Authorization: Bearer <token>`. Connect and list tools. Every HTTP request needs a token. A Supabase user access token also works after profile setup. For a browser origin beyond the configured frontend, set MCP_ALLOWED_ORIGINS to a comma-separated list of trusted origins and restart FastAPI. For deployment set BACKEND_URL to the HTTPS origin without a trailing slash. Render's RENDER_EXTERNAL_URL is also recognized.
+In MCP Inspector select **Streamable HTTP**, enter `https://twiggy-genie-api-fm46.onrender.com/mcp` (locally `http://127.0.0.1:8000/mcp`) and paste the token into the bearer token field. For a custom header use `Authorization: Bearer <token>`. Connect and list tools. Every HTTP request needs a token. A Supabase user access token also works after profile setup. For a browser origin beyond the configured frontend, set MCP_ALLOWED_ORIGINS to a comma-separated list of trusted origins and restart FastAPI. For deployment set BACKEND_URL to the HTTPS origin without a trailing slash. Render's RENDER_EXTERNAL_URL is also recognized.
 
 | Tool | Example arguments | Result |
 |---|---|---|
@@ -263,7 +269,7 @@ An earlier hosted Supabase check reported 120 restaurants and 3,000 dishes. The 
 
 From backend, set `TEST_AUTH_EMAIL` and `TEST_AUTH_PASSWORD` in the ignored .env for a dedicated confirmed account and run `.venv\Scripts\python -m scripts.check_auth`. This checks password login, Supabase identity and authorized order history, then signs out the test session. Keep both values local.
 
-See the [Render Blueprint](render.yaml) and [release checklist](docs/RENDER.md) for build, migration, seed, variables and health checks. Deployment is pending approval.
+See the [Render Blueprint](render.yaml) and [release checklist](docs/RENDER.md) for build, migration, seed, variables and health checks. On 27 December 2026 the hosted API issued a fresh evaluation token, returned 120 restaurants, exposed all eight MCP tools, served a cart read and streamed a Genie response. Unauthenticated profile and MCP requests returned HTTP 401.
 
 1. Connect the repository on Render and select the main branch. The Python service builds from the repository root so the agent can read the dataset. The static site builds from frontend.
 2. Configure the API's SSL-enabled database URI, Groq key and Supabase URL and publishable key. Render generates an independent JWT secret. Only pass the public Supabase settings and API origin into Vite. Never upload the entire .env.
@@ -273,6 +279,8 @@ See the [Render Blueprint](render.yaml) and [release checklist](docs/RENDER.md) 
 Set `TWIGGY_MENU_TEST=1` with the disposable database configuration described above and run `npm.cmd test -- tests/catalogue.spec.ts` in frontend to verify search, menu restrictions, quantity updates and switching restaurants.
 
 ## AI usage log
+
+Codex checked the public deployment and documented the live URLs and evaluator access instructions.
 
 Codex added city filtering, restaurant and dish views, paged catalogue browsing and tests for cross-city ordering restrictions.
 
