@@ -7,7 +7,8 @@ export function SearchBar() {
   const [params, set] = useSearchParams();
   const query = pathname === "/" ? (params.get("q") ?? "") : "";
   const [term, type] = useState(query);
-  useEffect(() => type(query), [query, pathname]);
+  // Keep a new draft if a Home navigation finishes while the user types.
+  useEffect(() => type(query), [query]);
   useEffect(() => {
     if (pathname !== "/" || term === query) return;
     const t = setTimeout(() => {
